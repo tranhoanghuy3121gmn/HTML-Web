@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Meme Piano</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+  body{margin:0;padding:16px;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+  h1{font-size:1.2rem;margin:0 0 8px}
+  #st{font-size:.85rem;color:#aaa;margin-bottom:12px;height:1.2em}
+  .kb{display:flex;width:100%;max-width:420px;height:76px;background:#222;padding:3px;border-radius:8px;margin-bottom:14px;gap:1px}
+  .k{flex:1;background:#eee;border-radius:0 0 4px 4px;transition:background .08s}
+  .k.b{background:#222;margin:0 -6px;height:62%;z-index:2;border:1px solid #000}
+  .k.on{background:#38bdf8!important}
+  .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:420px}
+  button{padding:12px 8px;border:none;border-radius:10px;background:#222;color:#fff;font-size:.9rem;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;-webkit-tap-highlight-color:transparent}
+  button:active,button.act{background:#0284c7}
+  button small{font-weight:400;font-size:.72rem;color:#cbd5e1}
+  #stop{margin-top:12px;width:100%;max-width:420px;background:#b91c1c;padding:12px}
+</style>
+</head>
+<body>
+<h1>🎹 Meme Piano Player</h1>
+<div id="st">Chọn một nhà soạn nhạc để nghe</div>
+<div class="kb" id="kb"></div>
+<div class="g" id="btns"></div>
+<button id="stop" onclick="stopAll()">⏹ Dừng</button>
+<script>
+const C=window.AudioContext||window.webkitAudioContext;
+let ctx,ts=[],curBtn=null;
+const B=[1,3,6,8,10];
+// Tạo bàn phím mini 2 quãng (MIDI 48-71)
+const kb=document.getElementById('kb');
+for(let m=48;m<=71;m++){
+  const d=document.createElement('div');
+  d.className='k'+(B.includes(m%12)?' b':'');
+  d.id='k'+m;
+  kb.appendChild(d);
+}
+const p=(m,t,dur,v=.2,type='triangle')=>{
+  const id=setTimeout(()=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type;o.frequency.value=440*Math.pow(2,(m-69)/12);
+    g.gain.setValueAtTime(v,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
+    o.connect(g);g.connect(ctx.destination);
+    o.start();o.stop(ctx.currentTime+dur);
+    const el=document.getElementById('k'+m);
+    if(el){el.classList.add('on');setTimeout(()=>el.classList.remove('on'),Math.max(80,dur*900));}
+  },t*1000);
+  ts.push(id);
+};
+const S=[
+  {n:'Chopin',s:'🥄 Đánh trứng (chạy dẻo)',f:()=>{[60,64,67,71,67,64,60,64,67,72,67,64,59,62,67,71].forEach((m,i)=>p(m,i*.09,.45,.16,'sine'))}},
+  {n:'Beethoven',s:'🔨 Búa (hợp âm mạnh)',f:()=>{[[48,55,60,64],[48,55,60,63]].forEach((c,j)=>c.forEach(m=>p(m,j*.45,.4,.25,'sawtooth')));p(48,1.0,.9,.28,'sawtooth');p(55,1.0,.9,.22,'sawtooth');p(63,1.0,.9,.22,'sawtooth')}},
+  {n:'Rachmaninoff',s:'🖐️ Nhiều ngón (quãng rộng)',f:()=>{[[48,55,60,63,67,71],[49,56,61,65,68,72]].forEach((c,j)=>c.forEach((m,i)=>p(m,j*.7+i*.02,1.1,.16,'triangle')))}},
+  {n:'Liszt',s:'🙌 Tay dài (nhảy quãng nhanh)',f:()=>{[48,64,52,67,55,72,60,76,64,79].forEach((m,i)=>p(m,i*.07,.35,.18,'triangle'))}},
+  {n:'Boulez',s:'🧱 Khối phẳng (góc cạnh)',f:()=>{[50,69,55,66,49,71,61,54].forEach((m,i)=>p(m,i*.18,.12,.22,'square'))}},
+  {n:'John Cage',s:'🧥 4\'33" (im lặng hoàn toàn)',f:()=>{document.getElementById('st').textContent='... 4\'33" im lặng ... (lắng nghe xung quanh)'}},
+  {n:'Bach',s:'🤖 Robot (đối âm đều đặn)',f:()=>{[60,62,64,65,67,65,64,62,60,55,60,64,67,64,60,55].forEach((m,i)=>p(m,i*.14,.22,.16,'triangle'))}},
+  {n:'Debussy',s:'🪶 Lông vũ (ngũ cung mơ màng)',f:()=>{[61,63,66,68,70,68,66,63,61].forEach((m,i)=>p(m,i*.22,.9,.13,'sine'))}}
+];
+const box=document.getElementById('btns');
+S.forEach((x,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML=`${x.n}<small>${x.s}</small>`;
+  b.onclick=()=>{
+    stopAll();
+    if(!ctx)ctx=new C();
+    if(ctx.state==='suspended')ctx.resume();
+    curBtn=b;b.classList.add('act');
+    document.getElementById('st').textContent='Đang phát: '+x.n;
+    x.f();
+  };
+  box.appendChild(b);
+});
+function stopAll(){
+  ts.forEach(clearTimeout);ts=[];
+  document.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));
+  if(curBtn){curBtn.classList.remove('act');curBtn=null;}
+  document.getElementById('st').textContent='Đã dừng';
+}
+</script>
+</body>
+</html>
