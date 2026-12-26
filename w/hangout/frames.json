@@ -1,0 +1,14 @@
+[
+  {
+    "id": "snoopy-custom",
+    "name": "Snoopy PNG",
+    "bg": "#fbfaf5",
+    "text": "#18181b",
+    "border": "bordered-ink",
+    "font": "mono",
+    "stickerUrl": "./IMG_3835.jpeg",
+    "stickerScale": 0.65,
+    "kind": "std",
+    "dot": "#fbfaf5"
+  }
+]
