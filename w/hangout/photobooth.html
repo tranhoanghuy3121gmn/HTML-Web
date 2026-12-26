@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mini Photobooth</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#111;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+  header{width:100%;max-width:420px;display:flex;justify-content:space-between;align-items:center;padding:8px 0 12px}
+  header h1{font-size:17px;font-weight:600;letter-spacing:.3px}
+  .btn-icon{background:#222;border:1px solid #333;color:#fff;border-radius:20px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .btn-icon.active{background:#fff;color:#000}
+
+  .stage{position:relative;width:100%;max-width:420px;aspect-ratio:3/4;background:#000;border-radius:20px;overflow:hidden;border:1px solid #222}
+  video{width:100%;height:100%;object-fit:cover;transition:filter .2s}
+  .mirror{transform:scaleX(-1)}
+  #countdown{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:96px;font-weight:700;background:rgba(0,0,0,.25);text-shadow:0 4px 20px rgba(0,0,0,.6)}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s}
+  #shot-badge{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);padding:4px 10px;border-radius:12px;font-size:12px;display:none}
+
+  .panel{width:100%;max-width:420px;margin-top:12px}
+  .label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.8px;margin:8px 0 6px}
+  .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+  .row::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;background:#1c1c1e;border:1px solid #2c2c2e;color:#ddd;padding:7px 12px;border-radius:16px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .chip.active{background:#fff;color:#000;border-color:#fff;font-weight:600}
+  .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.3)}
+
+  .shutter-wrap{width:100%;max-width:420px;display:flex;justify-content:center;align-items:center;gap:18px;margin:14px 0 10px}
+  #btn-shoot{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px;cursor:pointer}
+  #btn-shoot::after{content:"";display:block;width:100%;height:100%;background:#fff;border-radius:50%;transition:transform .1s}
+  #btn-shoot:active::after{transform:scale(.88)}
+  #btn-shoot:disabled{opacity:.4}
+
+  /* AirDrop-style Save Modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:16px}
+  .modal.open{display:flex}
+  .sheet{width:100%;max-width:380px;background:rgba(28,28,30,.92);border:1px solid rgba(255,255,255,.15);border-radius:28px;padding:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:pop .25s ease-out}
+  @keyframes pop{from{transform:translateY(40px) scale(.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+  .sheet-head{font-size:13px;color:#aaa;margin-bottom:4px}
+  .sheet-title{font-size:17px;font-weight:600;margin-bottom:14px}
+  .preview-box{background:#000;border-radius:16px;padding:10px;max-height:52vh;overflow:auto;display:flex;justify-content:center;margin-bottom:16px}
+  #result-img{max-width:100%;max-height:48vh;border-radius:6px}
+  .sheet-actions{display:flex;gap:10px}
+  .sheet-btn{flex:1;padding:13px;border-radius:14px;border:none;font-size:15px;font-weight:600;cursor:pointer}
+  .btn-cancel{background:#3a3a3c;color:#fff}
+  .btn-save{background:#0a84ff;color:#fff}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PHOTOBOOTH</h1>
+  <div style="display:flex;gap:6px">
+    <button class="btn-icon active" id="btn-mirror">Lật gương</button>
+    <button class="btn-icon" id="btn-switch">Đổi cam</button>
+  </div>
+</header>
+
+<div class="stage">
+  <video id="video" class="mirror" autoplay playsinline muted></video>
+  <div id="shot-badge">0 / 4</div>
+  <div id="countdown">3</div>
+  <div id="flash"></div>
+</div>
+
+<div class="panel">
+  <div class="label">Bố cục</div>
+  <div class="row" id="layout-row"></div>
+
+  <div class="label">Khung ảnh</div>
+  <div class="row" id="frame-row"></div>
+
+  <div class="label">Bộ lọc màu</div>
+  <div class="row" id="filter-row"></div>
+</div>
+
+<div class="shutter-wrap">
+  <button id="btn-shoot" aria-label="Chụp ảnh"></button>
+</div>
+
+<!-- AirDrop Save Sheet -->
+<div class="modal" id="modal">
+  <div class="sheet">
+    <div class="sheet-head">Ảnh đã sẵn sàng</div>
+    <div class="sheet-title">Lưu vào Album ảnh</div>
+    <div class="preview-box">
+      <img id="result-img" alt="Photobooth result">
+    </div>
+    <div class="sheet-actions">
+      <button class="sheet-btn btn-cancel" id="btn-close">Chụp lại</button>
+      <button class="sheet-btn btn-save" id="btn-save">Lưu ảnh</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="canvas" style="display:none"></canvas>
+
+<script>
+// === DỄ THÊM KHUNG MỚI TẠI ĐÂY ===
+const FRAMES = [
+  { id: 'white',  name: 'Trắng',      bg: '#ffffff', text: '#222222', label: 'PHOTOBOOTH' },
+  { id: 'cream',  name: 'Kem sữa',    bg: '#f6efe4', text: '#5c4d3c', label: 'DAILY MEMORY' },
+  { id: 'matcha', name: 'Xanh bơ',    bg: '#dfe8d6', text: '#3b4b32', label: 'SOFT MOMENT' },
+  { id: 'sky',    name: 'Haru Blue',  bg: '#dbeafe', text: '#1e3a5f', label: 'HARU FILM' },
+  { id: 'silver', name: 'Y2K Bạc',    bg: '#d4d4d8', text: '#18181b', label: 'CCD • 2026' },
+  { id: 'black',  name: 'Đen nhám',   bg: '#18181b', text: '#e4e4e7', label: 'MONO STUDIO' }
+];
+
+const LAYOUTS = [
+  { id: 'strip4', name: 'Dọc 1×4',  cols: 1, rows: 4, w: 600, h: 1800 },
+  { id: 'grid2x2', name: 'Lưới 2×2', cols: 2, rows: 2, w: 1200, h: 1500 },
+  { id: 'polaroid', name: 'Polaroid', cols: 1, rows: 1, w: 900, h: 1100 }
+];
+
+const FILTERS = [
+  { id: 'natural', name: 'iPhone',     css: 'contrast(1.03) saturate(1.05)' },
+  { id: 'haru',    name: 'Haru Cool',  css: 'brightness(1.06) contrast(0.98) saturate(0.92) hue-rotate(-6deg)' },
+  { id: 'retro',   name: 'Retro CCD',  css: 'contrast(1.08) brightness(0.98) saturate(0.85) sepia(0.18)' },
+  { id: 'warm',    name: 'Film Ấm',    css: 'contrast(1.05) brightness(1.02) saturate(1.12) sepia(0.12)' },
+  { id: 'bw',      name: 'B&W Mono',   css: 'grayscale(1) contrast(1.22) brightness(1.02)' }
+];
+
+let state = { layout: LAYOUTS[0], frame: FRAMES[0], filter: FILTERS[0], mirror: true, facing: 'user', shooting: false };
+let stream = null, shots = [], lastBlob = null;
+
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const countdownEl = document.getElementById('countdown');
+const flashEl = document.getElementById('flash');
+const badgeEl = document.getElementById('shot-badge');
+const btnShoot = document.getElementById('btn-shoot');
+const modal = document.getElementById('modal');
+const resultImg = document.getElementById('result-img');
+
+function renderChips() {
+  const lr = document.getElementById('layout-row');
+  lr.innerHTML = '';
+  LAYOUTS.forEach(l => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.layout.id === l.id ? ' active' : '');
+    b.textContent = l.name;
+    b.onclick = () => { state.layout = l; renderChips(); };
+    lr.appendChild(b);
+  });
+
+  const fr = document.getElementById('frame-row');
+  fr.innerHTML = '';
+  FRAMES.forEach(f => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.frame.id === f.id ? ' active' : '');
+    b.innerHTML = `<span class="dot" style="background:${f.bg}"></span>${f.name}`;
+    b.onclick = () => { state.frame = f; renderChips(); };
+    fr.appendChild(b);
+  });
+
+  const flr = document.getElementById('filter-row');
+  flr.innerHTML = '';
+  FILTERS.forEach(fl => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.filter.id === fl.id ? ' active' : '');
+    b.textContent = fl.name;
+    b.onclick = () => { state.filter = fl; video.style.filter = fl.css; renderChips(); };
+    flr.appendChild(b);
+  });
+}
+
+async function startCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: state.facing, width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    video.style.filter = state.filter.css;
+  } catch (e) {
+    alert('Không mở được camera. Hãy kiểm tra quyền truy cập trên Safari/trình duyệt.');
+  }
+}
+
+document.getElementById('btn-mirror').onclick = e => {
+  state.mirror = !state.mirror;
+  e.target.classList.toggle('active', state.mirror);
+  video.classList.toggle('mirror', state.mirror);
+};
+
+document.getElementById('btn-switch').onclick = () => {
+  state.facing = state.facing === 'user' ? 'environment' : 'user';
+  state.mirror = state.facing === 'user';
+  document.getElementById('btn-mirror').classList.toggle('active', state.mirror);
+  video.classList.toggle('mirror', state.mirror);
+  startCamera();
+};
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function captureFrame() {
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+  const c = document.createElement('canvas');
+  c.width = vw; c.height = vh;
+  const ctx = c.getContext('2d');
+  ctx.filter = state.filter.css;
+  if (state.mirror) { ctx.translate(vw, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(video, 0, 0, vw, vh);
+  return c;
+}
+
+async function startSession() {
+  if (state.shooting) return;
+  state.shooting = true;
+  btnShoot.disabled = true;
+  shots = [];
+  const total = state.layout.cols * state.layout.rows;
+  badgeEl.style.display = 'block';
+
+  for (let i = 0; i < total; i++) {
+    badgeEl.textContent = `${i + 1} / ${total}`;
+    countdownEl.style.display = 'flex';
+    for (let s = 3; s >= 1; s--) {
+      countdownEl.textContent = s;
+      await sleep(750);
+    }
+    countdownEl.style.display = 'none';
+    flashEl.style.opacity = '1';
+    shots.push(captureFrame());
+    await sleep(120);
+    flashEl.style.opacity = '0';
+    if (i < total - 1) await sleep(500);
+  }
+
+  badgeEl.style.display = 'none';
+  buildResult();
+  state.shooting = false;
+  btnShoot.disabled = false;
+}
+
+function buildResult() {
+  const { cols, rows, w, h } = state.layout;
+  const { bg, text, label } = state.frame;
+  const pad = 34, gap = 22, footerH = 120;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const cellW = (w - pad * 2 - gap * (cols - 1)) / cols;
+  const cellH = (h - pad - footerH - gap * (rows - 1)) / rows;
+
+  shots.forEach((shot, idx) => {
+    const r = Math.floor(idx / cols), c = idx % cols;
+    const dx = pad + c * (cellW + gap);
+    const dy = pad + r * (cellH + gap);
+
+    // crop cover
+    const sr = shot.width / shot.height, dr = cellW / cellH;
+    let sx = 0, sy = 0, sw = shot.width, sh = shot.height;
+    if (sr > dr) { sw = shot.height * dr; sx = (shot.width - sw) / 2; }
+    else { sh = shot.width / dr; sy = (shot.height - sh) / 2; }
+    ctx.drawImage(shot, sx, sy, sw, sh, dx, dy, cellW, cellH);
+  });
+
+  const dateStr = new Date().toLocaleDateString('vi-VN');
+  ctx.fillStyle = text;
+  ctx.textAlign = 'center';
+  ctx.font = '700 28px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText(label, w / 2, h - footerH / 2 - 4);
+  ctx.font = '400 18px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText(dateStr, w / 2, h - footerH / 2 + 26);
+
+  canvas.toBlob(blob => {
+    lastBlob = blob;
+    resultImg.src = URL.createObjectURL(blob);
+    modal.classList.add('open');
+  }, 'image/png', 0.95);
+}
+
+document.getElementById('btn-shoot').onclick = startSession;
+document.getElementById('btn-close').onclick = () => modal.classList.remove('open');
+
+document.getElementById('btn-save').onclick = async () => {
+  if (!lastBlob) return;
+  const file = new File([lastBlob], `photobooth-${Date.now()}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Photobooth' }); return; } catch (_) {}
+  }
+  const a = document.createElement('a');
+  a.href = resultImg.src;
+  a.download = file.name;
+  a.click();
+};
+
+renderChips();
+startCamera();
+</script>
+</body>
+</html>
