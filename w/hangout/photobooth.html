@@ -17,86 +17,83 @@
   .btn-pill{background:#1c1c1e;border:1px solid #2e2e32;color:#fff;border-radius:16px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
   .btn-pill.active{background:#fff;color:#000;border-color:#fff}
 
+  /* Hidden source video (kept alive with tiny size for iOS Safari decoding) */
+  #video-live{position:fixed;width:2px;height:2px;opacity:.001;pointer-events:none;left:-10px;top:-10px}
+
   /* Stage locked inside remaining viewport height */
   .stage{flex:1 1 auto;width:100%;max-width:430px;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 0;overflow:hidden}
   .frame-preview{
+    --u:0.3px;
     position:relative;
     display:flex;flex-direction:column;
     border-radius:4px;
     box-shadow:0 12px 34px rgba(0,0,0,.6);
-    container-type:inline-size;
     background-repeat:repeat;
     overflow:hidden;
     transition:background-color .2s,color .2s;
   }
+  .frame-preview.bg-cover{background-size:cover !important;background-position:center !important;background-repeat:no-repeat !important}
   .frame-preview.is-torn{border-radius:0;box-shadow:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55))}
 
   .slots{position:relative;width:100%;height:100%;display:grid;min-height:0;z-index:2}
   .slot{position:relative;background:#111;overflow:hidden;width:100%;height:100%}
-  .frame-preview.bordered-light .slot{box-shadow:0 0 0 1.5px #fff}
-  .frame-preview.bordered-cream .slot{box-shadow:0 0 0 1.5px #fdf8e8}
-  .frame-preview.bordered-dark .slot{box-shadow:0 0 0 1.2px rgba(255,255,255,.28)}
-  .frame-preview.bordered-ink .slot{box-shadow:0 0 0 1px rgba(28,25,23,.18)}
+  .frame-preview.bordered-light .slot{box-shadow:0 0 0 calc(var(--u) * 4) #fff}
+  .frame-preview.bordered-cream .slot{box-shadow:0 0 0 calc(var(--u) * 4) #fdf8e8}
+  .frame-preview.bordered-dark .slot{box-shadow:0 0 0 calc(var(--u) * 3) rgba(255,255,255,.32)}
+  .frame-preview.bordered-ink .slot{box-shadow:0 0 0 calc(var(--u) * 2) rgba(28,25,23,.18)}
 
-  .slot video,.slot img{width:100%;height:100%;object-fit:cover;display:block}
-  .slot video.mirror{transform:scaleX(-1)}
-  .slot .blur-layer{
-    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-    opacity:0;pointer-events:none;
-    transform:scale(1.16);
-    filter:blur(5.5px) brightness(1.07) saturate(1.12);
-    -webkit-mask-image:radial-gradient(circle at 50% 48%,transparent 26%,rgba(0,0,0,.55) 56%,#000 88%);
-    mask-image:radial-gradient(circle at 50% 48%,transparent 26%,rgba(0,0,0,.55) 56%,#000 88%);
-  }
-  .slot .blur-layer.on{opacity:.76}
-  .slot .blur-layer.mirror{transform:scale(-1.16,1.16)}
-  .slot .tint-layer{position:absolute;inset:0;pointer-events:none;opacity:0}
+  .slot canvas.live-canvas,.slot img{width:100%;height:100%;object-fit:cover;display:block}
   .slot .slot-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#48484a;font-weight:700;font-family:ui-monospace,Menlo,monospace}
 
-  /* Frame Overlays (synced mathematically in JS) */
-  .frame-ui{position:absolute;left:0;right:0;pointer-events:none;z-index:3;display:none}
+  /* Custom full-bleed PNG overlay */
+  #custom-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:3;display:none}
+  #custom-overlay.show{display:block}
+
+  /* Frame Overlays (1:1 synced with Canvas via --u) */
+  .frame-ui{position:absolute;left:0;right:0;pointer-events:none;z-index:4;display:none}
   .frame-ui.show{display:flex}
 
   /* Standard footer */
-  #std-footer{bottom:0;align-items:center;justify-content:center;gap:6px;padding:0 10px}
-  #std-footer .snoopy-ico{display:none;height:62%;width:auto}
-  #std-footer.has-snoopy .snoopy-ico{display:block}
-  .date-text{font-size:clamp(8px,3.6cqw,13px);font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  #std-footer{bottom:0;align-items:center;justify-content:center;gap:calc(var(--u) * 18);padding:0 calc(var(--u) * 24)}
+  #custom-sticker{display:none;width:auto;object-fit:contain}
+  #custom-sticker.show{display:block}
+  .date-text{font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
   .frame-preview.font-serif .date-text{font-family:Georgia,"Times New Roman",serif;letter-spacing:.18em}
   body.hide-date .date-only{display:none !important}
 
   /* Film Sprockets */
   .sprocket{position:absolute;top:0;bottom:0;display:none;flex-direction:column;justify-content:space-evenly;align-items:center;z-index:3;pointer-events:none}
   .sprocket.show{display:flex}
-  .sprocket i{display:block;width:58%;aspect-ratio:.72/1;background:#d4d4d8;border-radius:1.5px;opacity:.85}
-  #film-tag{position:absolute;right:4%;bottom:3%;font-size:clamp(6px,2.4cqw,9px);color:#f59e0b;font-family:ui-monospace,Menlo,monospace;font-weight:700;display:none;z-index:4}
+  .sprocket i{display:block;width:56%;aspect-ratio:.72/1;background:rgba(212,212,216,.88);border-radius:calc(var(--u) * 4)}
+  #film-tag{position:absolute;bottom:calc(var(--u) * 26);color:#f59e0b;font-family:ui-monospace,Menlo,monospace;font-weight:700;display:none;z-index:4}
   #film-tag.show{display:block}
 
-  /* Music Receipt UI */
-  #music-top{top:0;flex-direction:column;align-items:center;justify-content:flex-end;padding:6% 6.8% 2.5%;color:#1c1917;text-align:center}
-  .mr-title{font-family:"Arial Black",Impact,sans-serif;font-size:clamp(12px,9cqw,34px);line-height:.88;letter-spacing:-.04em;text-transform:uppercase;font-weight:900}
-  .mr-title em{font-family:Georgia,serif;font-style:italic;font-weight:400;text-transform:none;font-size:.92em;letter-spacing:0}
-  .mr-sub{font-size:clamp(5px,2.6cqw,9px);font-weight:800;letter-spacing:.14em;margin-top:4%}
-  .mr-date{font-family:ui-monospace,Menlo,monospace;font-size:clamp(5px,2.3cqw,8px);color:#57534e;letter-spacing:.14em;margin-top:1%}
-  .mr-tracks{width:100%;margin-top:3.5%;border-top:1px solid #1c1917;border-bottom:1px solid #1c1917;padding:2% 0;font-family:ui-monospace,Menlo,monospace;font-size:clamp(4.5px,2.1cqw,7.5px);line-height:1.35;text-align:left}
-  .mr-row{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;overflow:hidden}
-  .mr-row.tot{border-top:1px dotted #78716c;margin-top:1.5%;padding-top:1.5%;font-weight:700}
+  /* 10: Music Receipt UI (scaled strictly by --u to prevent any clipping) */
+  #music-top{top:0;flex-direction:column;align-items:center;justify-content:flex-start;color:#1c1917;text-align:center}
+  .mr-title-1{font-family:"Arial Black",Impact,sans-serif;font-weight:900;line-height:.88;letter-spacing:-.04em;text-transform:uppercase}
+  .mr-title-2{font-family:"Arial Black",Impact,sans-serif;font-weight:900;line-height:.9;letter-spacing:-.04em}
+  .mr-title-2 em{font-family:Georgia,serif;font-style:italic;font-weight:400;letter-spacing:0;font-size:.92em}
+  .mr-sub{font-weight:800;letter-spacing:.16em}
+  .mr-date{font-family:ui-monospace,Menlo,monospace;color:#57534e;letter-spacing:.14em}
+  .mr-tracks{position:absolute;border-top:solid #1c1917;border-bottom:solid #1c1917;display:flex;flex-direction:column;justify-content:space-evenly;font-family:ui-monospace,Menlo,monospace;text-align:left}
+  .mr-row{display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
+  .mr-row.tot{border-top:1px dotted #78716c;font-weight:700;padding-top:.25em}
 
-  #music-bot{bottom:0;flex-direction:column;align-items:center;justify-content:center;padding:2% 8% 5%;color:#292524;text-align:center;gap:4%}
-  .mr-cap{font-family:ui-monospace,Menlo,monospace;font-size:clamp(4.5px,2cqw,7.2px);line-height:1.3;color:#57534e;max-width:96%}
-  .mr-copy{font-size:clamp(4px,1.7cqw,6px);letter-spacing:.18em;color:#78716c}
-  .mr-qr{width:16cqw;height:16cqw;max-width:56px;max-height:56px}
-  .mr-end{font-family:Georgia,serif;font-style:italic;font-size:clamp(5px,2.2cqw,7.5px);letter-spacing:.1em;color:#292524}
+  #music-bot{bottom:0;flex-direction:column;align-items:center;justify-content:flex-start;color:#292524;text-align:center}
+  .mr-cap{font-family:ui-monospace,Menlo,monospace;color:#57534e;line-height:1.34}
+  .mr-copy{letter-spacing:.16em;color:#78716c;font-weight:600}
+  .mr-qr{background:#fff;border-radius:1px}
+  .mr-end{font-family:Georgia,serif;font-style:italic;letter-spacing:.08em;color:#292524}
 
-  /* Breaking News UI */
-  #news-top{top:0;flex-direction:column;align-items:center;justify-content:flex-end;padding:4% 5.5% 2.5%;color:#18181b}
-  .nw-rule{width:100%;border-top:1.5px solid #18181b;border-bottom:1px solid #18181b;padding:2.5% 0;text-align:center}
-  .nw-head{font-family:Georgia,"Times New Roman",serif;font-size:clamp(10px,7.2cqw,26px);font-weight:900;letter-spacing:.08em;line-height:1}
-  .nw-meta{display:flex;justify-content:space-between;width:100%;font-family:ui-monospace,Menlo,monospace;font-size:clamp(4.5px,2.1cqw,7px);letter-spacing:.12em;color:#52525b;margin-top:2%}
+  /* 11: Breaking News UI */
+  #news-top{top:0;flex-direction:column;align-items:center;justify-content:flex-start;color:#18181b}
+  .nw-rule{width:100%;display:flex;align-items:center;justify-content:center;border-top:solid #18181b;border-bottom:solid #18181b}
+  .nw-head{font-family:Georgia,"Times New Roman",serif;font-weight:900;letter-spacing:.08em;line-height:1;white-space:nowrap}
+  .nw-meta{display:flex;justify-content:space-between;width:100%;font-family:ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#52525b;font-weight:600}
 
-  #news-bot{bottom:0;flex-direction:column;align-items:center;justify-content:center;padding:2.5% 6% 4%;color:#18181b;gap:4%}
-  .nw-cols{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6%;font-family:Georgia,serif;font-size:clamp(4.2px,1.9cqw,6.8px);line-height:1.32;color:#3f3f46;text-align:left;border-bottom:1px solid #71717a;padding-bottom:3%}
-  .nw-logo{font-family:Georgia,serif;font-weight:900;font-size:clamp(6px,3.2cqw,11px);letter-spacing:.08em}
+  #news-bot{bottom:0;flex-direction:column;align-items:center;justify-content:flex-start;color:#18181b}
+  .nw-cols{width:100%;display:grid;grid-template-columns:1fr 1fr;font-family:Georgia,serif;line-height:1.36;color:#3f3f46;text-align:left;border-bottom:solid #71717a}
+  .nw-logo{font-family:Georgia,serif;font-weight:900;letter-spacing:.08em;white-space:nowrap}
 
   #countdown{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:92px;font-weight:800;color:#fff;text-shadow:0 6px 28px rgba(0,0,0,.78);pointer-events:none;z-index:20}
   #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s;z-index:30}
@@ -111,6 +108,7 @@
   .row::-webkit-scrollbar{display:none}
   .chip{flex:0 0 auto;background:#222225;border:1px solid #323236;color:#e5e5ea;padding:6px 10px;border-radius:13px;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap}
   .chip.active{background:#fff;color:#000;border-color:#fff;font-weight:700}
+  .chip.add-chip{background:#1c2533;border-color:#2e4a73;color:#7cb3ff;font-weight:700}
   .dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(128,128,128,.55);flex:0 0 auto}
 
   .shutter-bar{flex:0 0 auto;width:100%;max-width:430px;display:flex;justify-content:space-between;align-items:center;padding:8px 18px 0}
@@ -118,22 +116,37 @@
   #btn-shoot::after{content:"";display:block;width:100%;height:100%;background:#fff;border-radius:50%;transition:transform .1s}
   #btn-shoot:active::after{transform:scale(.88)}
   #btn-shoot:disabled{opacity:.4}
-  .side-btn{min-width:66px;height:36px;padding:0 10px;border-radius:18px;background:#1c1c1e;border:1px solid #2e2e32;color:#e5e5ea;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .side-btn{min-width:68px;height:36px;padding:0 10px;border-radius:18px;background:#1c1c1e;border:1px solid #2e2e32;color:#e5e5ea;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center}
   .side-btn.on{background:#fff;color:#000;border-color:#fff}
 
-  /* AirDrop-style Save Sheet */
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.64);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:14px}
+  /* Modals */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.64);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:12px}
   .modal.open{display:flex}
-  .sheet{width:100%;max-width:380px;background:rgba(28,28,30,.94);border:1px solid rgba(255,255,255,.15);border-radius:26px;padding:16px;text-align:center;animation:pop .22s ease-out}
-  @keyframes pop{from{transform:translateY(36px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .sheet{width:100%;max-width:390px;max-height:88dvh;overflow-y:auto;background:rgba(28,28,30,.96);border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:16px;text-align:center;animation:pop .22s ease-out}
+  @keyframes pop{from{transform:translateY(34px);opacity:0}to{transform:translateY(0);opacity:1}}
   .sheet-head{font-size:12px;color:#98989d}
   .sheet-title{font-size:16px;font-weight:700;margin:2px 0 12px}
   .preview-box{background:#121214;border-radius:14px;padding:10px;max-height:54dvh;display:flex;justify-content:center;margin-bottom:12px}
   #result-img{max-width:100%;max-height:50dvh;border-radius:2px;object-fit:contain}
-  .sheet-actions{display:flex;gap:8px}
-  .sheet-btn{flex:1;padding:12px;border-radius:13px;border:none;font-size:14px;font-weight:600;cursor:pointer}
+  .sheet-actions{display:flex;gap:8px;margin-top:8px}
+  .sheet-btn{flex:1;padding:11px;border-radius:12px;border:none;font-size:13.5px;font-weight:600;cursor:pointer}
   .btn-cancel{background:#3a3a3c;color:#fff}
   .btn-save{background:#0a84ff;color:#fff}
+  .btn-ok{background:#30d158;color:#000}
+
+  /* Add Frame Form */
+  .add-form{text-align:left;display:flex;flex-direction:column;gap:8px}
+  .add-label{font-size:11px;color:#a1a1aa;display:flex;justify-content:space-between;align-items:center}
+  .tpl-btns{display:flex;gap:6px}
+  .mini-btn{background:#2c2c2e;border:1px solid #3f3f46;color:#e4e4e7;font-size:10.5px;padding:3px 8px;border-radius:8px;cursor:pointer}
+  .add-form textarea,.add-form input{width:100%;background:#111114;border:1px solid #323236;color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+  .add-form textarea{min-height:112px;resize:vertical;line-height:1.4}
+  .gh-box{background:#141418;border:1px solid #2a2a30;border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:6px}
+  .gh-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .add-status{font-size:11.5px;color:#a1a1aa;min-height:16px;text-align:center}
+  .custom-list{display:flex;flex-direction:column;gap:5px;max-height:105px;overflow-y:auto}
+  .custom-item{display:flex;justify-content:space-between;align-items:center;background:#1e1e22;padding:6px 9px;border-radius:9px;font-size:11.5px}
+  .del-btn{background:#3a1d20;border:1px solid #7f2b33;color:#ff8a93;border-radius:7px;padding:2px 8px;font-size:10.5px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -152,30 +165,26 @@
 <div class="stage" id="stage">
   <div class="frame-preview" id="frame-preview">
     <div class="slots" id="slots"></div>
+    <img id="custom-overlay" alt="" crossorigin="anonymous">
 
     <!-- Film sprockets -->
     <div class="sprocket" id="sp-left"></div>
     <div class="sprocket" id="sp-right"></div>
     <span id="film-tag">400</span>
 
-    <!-- Standard footer (01,02,03,06,07,08,09) -->
+    <!-- Standard footer -->
     <div class="frame-ui" id="std-footer">
-      <svg class="snoopy-ico" viewBox="0 0 64 64" fill="none">
-        <path d="M18 32c0-11 7-18 17-18 8 0 14 5 14 12 0 4-3 7-7 7h-3v10c0 3-2 5-5 5h-5c-3 0-5-2-5-5v-3c-4 0-6-3-6-8z" fill="#fff" stroke="#18181b" stroke-width="3.2" stroke-linejoin="round"/>
-        <ellipse cx="26" cy="30" rx="5.5" ry="9" transform="rotate(-14 26 30)" fill="#18181b"/>
-        <circle cx="48" cy="24" r="3.1" fill="#18181b"/>
-        <circle cx="38" cy="23" r="1.9" fill="#18181b"/>
-        <path d="M35 31c2 1.2 5 1 7-.5" stroke="#18181b" stroke-width="2.4" stroke-linecap="round"/>
-      </svg>
+      <img id="custom-sticker" alt="" crossorigin="anonymous">
       <span class="date-text date-only" id="std-date">DECEMBER 26</span>
     </div>
 
     <!-- 10: Music Receipt UI -->
     <div class="frame-ui" id="music-top">
-      <div class="mr-title">SUMMER<br><em>go</em> crazy</div>
-      <div class="mr-sub">TRACK ORDER</div>
+      <div class="mr-title-1" id="mr-t1">SUMMER</div>
+      <div class="mr-title-2" id="mr-t2"><em>go</em> crazy</div>
+      <div class="mr-sub" id="mr-sub">TRACK ORDER</div>
       <div class="mr-date date-only" id="music-date">DECEMBER 26</div>
-      <div class="mr-tracks">
+      <div class="mr-tracks" id="mr-tracks">
         <div class="mr-row"><span>01. ILYSB - STRIPPED</span><span>03:31</span></div>
         <div class="mr-row"><span>02. SEASONS - FILM CUT</span><span>04:00</span></div>
         <div class="mr-row"><span>03. EVERYTHING - NIGHT</span><span>04:23</span></div>
@@ -183,37 +192,37 @@
       </div>
     </div>
     <div class="frame-ui" id="music-bot">
-      <div class="mr-cap">Crafted for the now. Simple, honest, and effortlessly timeless. Some moments deserve to be felt, not just remembered.</div>
-      <div class="mr-copy">ALL RIGHTS RESERVED</div>
-      <canvas class="mr-qr" id="preview-qr" width="120" height="120"></canvas>
-      <div class="mr-end">THE ART OF THE MOMENT</div>
+      <div class="mr-cap" id="mr-cap">Crafted for the now. Simple, honest, and effortlessly timeless. Some moments deserve to be felt, not just remembered.</div>
+      <div class="mr-copy" id="mr-copy">ALL RIGHTS RESERVED</div>
+      <canvas class="mr-qr" id="preview-qr" width="168" height="168"></canvas>
+      <div class="mr-end" id="mr-end">THE ART OF THE MOMENT</div>
     </div>
 
     <!-- 11: Breaking News UI -->
     <div class="frame-ui" id="news-top">
-      <div class="nw-rule">
-        <div class="nw-head">BREAKING NEWS</div>
+      <div class="nw-rule" id="nw-rule">
+        <div class="nw-head" id="nw-head">BREAKING NEWS</div>
       </div>
-      <div class="nw-meta">
+      <div class="nw-meta" id="nw-meta">
         <span>VOL. 026</span>
         <span class="date-only" id="news-date">DECEMBER 26</span>
         <span>LOCAL EDITION</span>
       </div>
     </div>
     <div class="frame-ui" id="news-bot">
-      <div class="nw-cols">
+      <div class="nw-cols" id="nw-cols">
         <div>Tonight marks another effortless capture from the pocket booth. No queues, no flash glare, just clean frames straight to the album.</div>
         <div>Keep it simple and real. Flip the mirror, test a rosy film tone, and save the strip before the night wraps up.</div>
       </div>
-      <div class="nw-logo">RECEIPT PHOTOBOOTH</div>
+      <div class="nw-logo" id="nw-logo">RECEIPT PHOTOBOOTH</div>
     </div>
   </div>
 </div>
 
 <div class="controls">
   <div class="tabs">
-    <button class="tab active" data-tab="layout">Bố cục</button>
-    <button class="tab" data-tab="frame">Khung ảnh</button>
+    <button class="tab" data-tab="layout">Bố cục</button>
+    <button class="tab active" data-tab="frame">Khung ảnh</button>
     <button class="tab" data-tab="filter">Bộ lọc màu</button>
   </div>
   <div class="row" id="opt-row"></div>
@@ -241,11 +250,50 @@
   </div>
 </div>
 
+<!-- Add Custom Frame Sheet (JSON + GitHub Token) -->
+<div class="modal" id="add-modal">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-size:15px;font-weight:700">Thêm khung tùy chỉnh</div>
+      <button class="mini-btn" id="add-close">Đóng</button>
+    </div>
+    <div class="add-form">
+      <div class="add-label">
+        <span>Dán JSON khung mới</span>
+        <div class="tpl-btns">
+          <button class="mini-btn" id="btn-tpl-sticker">Mẫu Sticker</button>
+          <button class="mini-btn" id="btn-tpl-overlay">Mẫu PNG phủ</button>
+        </div>
+      </div>
+      <textarea id="frame-json" spellcheck="false" placeholder='{"id":"snoopy","name":"Snoopy","bg":"#fbfaf5","text":"#18181b","stickerUrl":"./snoopy.png"}'></textarea>
+
+      <div class="sheet-actions" style="margin-top:0">
+        <button class="sheet-btn btn-cancel" id="btn-add-local">Thêm tạm (Local)</button>
+        <button class="sheet-btn btn-ok" id="btn-push-gh">Lưu lên GitHub</button>
+      </div>
+
+      <div class="gh-box">
+        <div class="add-label"><span>GitHub Token (chỉ lưu trên máy này)</span></div>
+        <input type="password" id="gh-token" placeholder="github_pat_... hoặc ghp_...">
+        <div class="gh-grid">
+          <input type="text" id="gh-repo" value="tranhoanghuy3121gmn/HTML-Web">
+          <input type="text" id="gh-path" value="w/hangout/frames.json">
+        </div>
+      </div>
+
+      <div class="add-status" id="add-status">Tự động đọc ./frames.json mỗi khi mở trang.</div>
+
+      <div class="add-label"><span>Khung bạn đã thêm</span></div>
+      <div class="custom-list" id="custom-list"></div>
+    </div>
+  </div>
+</div>
+
 <canvas id="canvas" style="display:none"></canvas>
-<video id="video-live" autoplay playsinline muted style="display:none"></video>
+<video id="video-live" autoplay playsinline muted></video>
 
 <script>
-// === FORMAT NGÀY TIẾNG ANH (VD: DECEMBER 26) ===
+// === FORMAT NGÀY TIẾNG ANH ===
 const MONTHS = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 const now = new Date();
 const DATE_STR = `${MONTHS[now.getMonth()]} ${now.getDate()}`;
@@ -253,41 +301,243 @@ document.getElementById('std-date').textContent = DATE_STR;
 document.getElementById('music-date').textContent = DATE_STR;
 document.getElementById('news-date').textContent = DATE_STR;
 
-// === DỄ THÊM KHUNG MỚI TẠI ĐÂY ===
-const FRAMES = [
-  { id:'snoopy',      name:'01 Snoopy',     dot:'#fbfaf5', bg:'#fbfaf5', text:'#18181b', border:'bordered-ink',   font:'mono',  kind:'std' },
-  { id:'stars',       name:'02 Star Y2K',   dot:'#3a271f', bg:'#3a271f', text:'#e4e4e7', border:'bordered-dark',  font:'mono',  kind:'std', pattern:'stars' },
-  { id:'ginghamBlue', name:'03 Gingham',    dot:'#93c5fd', bg:'#ffffff', text:'#1e3a5f', border:'bordered-light', font:'mono',  kind:'std', pattern:'ginghamBlue' },
-  { id:'film',        name:'06 35mm Film',  dot:'#121214', bg:'#121214', text:'#f59e0b', border:'bordered-dark',  font:'mono',  kind:'film' },
-  { id:'butterPolka', name:'07 Chấm bi to', dot:'#f0c44d', bg:'#fef6d8', text:'#78350f', border:'bordered-cream', font:'mono',  kind:'std', pattern:'butterPolka' },
-  { id:'matchaPlaid', name:'08 Caro Matcha',dot:'#86ad72', bg:'#f4f8ef', text:'#2d4a22', border:'bordered-light', font:'mono',  kind:'std', pattern:'matchaPlaid' },
-  { id:'hearts',      name:'09 Tim random', dot:'#f472b6', bg:'#fff5f8', text:'#9d174d', border:'bordered-light', font:'mono',  kind:'std', pattern:'hearts' },
-  { id:'music',       name:'10 Bill Nhạc',  dot:'#eeede9', bg:'#eeede9', text:'#1c1917', border:'bordered-ink',   font:'serif', kind:'music', pattern:'paper', torn:true },
-  { id:'news',        name:'11 Báo News',   dot:'#ebeae6', bg:'#ebeae6', text:'#18181b', border:'bordered-ink',   font:'serif', kind:'news',  pattern:'paper' }
-];
+// === SAFE LOCAL STORAGE ===
+const storeGet = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const storeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
+// === 3 BỐ CỤC: 1x1, 1x4, 2x2 ===
 const LAYOUTS = [
-  { id:'strip4',  name:'Dọc 1×4',  cols:1, rows:4, w:600,  h:1740, pad:34, gap:22 },
-  { id:'grid2x2', name:'Lưới 2×2', cols:2, rows:2, w:1200, h:1520, pad:44, gap:24 },
-  { id:'grid2x3', name:'Lưới 2×3', cols:2, rows:3, w:1200, h:1840, pad:44, gap:22 },
-  { id:'grid3x3', name:'Lưới 3×3', cols:3, rows:3, w:1200, h:1540, pad:40, gap:18 },
-  { id:'solo',    name:'1 Tấm',    cols:1, rows:1, w:960,  h:1220, pad:46, gap:0 }
+  { id:'solo',    name:'1×1', cols:1, rows:1, w:960,  slotH:860,  pad:46, gap:0 },
+  { id:'strip4',  name:'1×4', cols:1, rows:4, w:600,  slotH:1500, pad:32, gap:22 },
+  { id:'grid2x2', name:'2×2', cols:2, rows:2, w:1200, slotH:1240, pad:44, gap:24 }
 ];
 
-// Filter tinh chỉnh theo ảnh mẫu Instagram
+// === KHUNG MẶC ĐỊNH (ĐÃ BỎ SNOOPY VECTOR) ===
+const BASE_FRAMES = [
+  { id:'stars',       name:'02 Star Y2K',   dot:'#3a271f', bg:'#3a271f', text:'#e4e4e7', border:'bordered-dark',  font:'mono',  kind:'std',   pattern:'stars' },
+  { id:'ginghamBlue', name:'03 Gingham',    dot:'#93c5fd', bg:'#ffffff', text:'#1e3a5f', border:'bordered-light', font:'mono',  kind:'std',   pattern:'ginghamBlue' },
+  { id:'film',        name:'06 35mm Film',  dot:'#121214', bg:'#121214', text:'#f59e0b', border:'bordered-dark',  font:'mono',  kind:'film' },
+  { id:'butterPolka', name:'07 Chấm bi to', dot:'#f0c44d', bg:'#fef6d8', text:'#78350f', border:'bordered-cream', font:'mono',  kind:'std',   pattern:'butterPolka' },
+  { id:'matchaPlaid', name:'08 Caro Matcha',dot:'#86ad72', bg:'#f4f8ef', text:'#2d4a22', border:'bordered-light', font:'mono',  kind:'std',   pattern:'matchaPlaid' },
+  { id:'hearts',      name:'09 Tim random', dot:'#f472b6', bg:'#fff5f8', text:'#9d174d', border:'bordered-light', font:'mono',  kind:'std',   pattern:'hearts' },
+  { id:'music',       name:'10 Bill Nhạc',  dot:'#eeede9', bg:'#eeede9', text:'#1c1917', border:'bordered-ink',   font:'serif', kind:'music', pattern:'paper', torn:true },
+  { id:'news',        name:'11 Báo News',   dot:'#ebeae6', bg:'#ebeae6', text:'#18181b', border:'bordered-ink',   font:'serif', kind:'news',  pattern:'newsPaper' }
+];
+
+let customFrames = [];
+let FRAMES = [...BASE_FRAMES];
+
+// === BỘ LỌC MÀU (LUT + ZOOM-BURST XỬ LÝ PIXEL ĐỒNG NHẤT PREVIEW ↔ EXPORT) ===
 const FILTERS = [
-  { id:'natural', name:'iPhone',         css:'contrast(1.03) saturate(1.04)', tint:'', tintBlend:'screen', zoom:false },
-  { id:'rio',     name:'Rio de Janeiro', css:'brightness(1.08) contrast(1.07) saturate(1.22)', tint:'linear-gradient(155deg,rgba(255,120,175,.23) 0%,rgba(255,175,150,.12) 55%,rgba(255,220,160,.10) 100%)', tintBlend:'screen', zoom:false },
-  { id:'zoom',    name:'Zoom Blur',      css:'brightness(1.06) contrast(1.05) saturate(1.14)', tint:'radial-gradient(circle at 50% 48%,rgba(255,215,230,.08) 0%,rgba(255,155,195,.16) 100%)', tintBlend:'screen', zoom:true },
-  { id:'vivid',   name:'Rực rỡ',         css:'brightness(1.05) contrast(1.14) saturate(1.42)', tint:'', tintBlend:'screen', zoom:false },
-  { id:'warm',    name:'Warm Flash',     css:'brightness(0.99) contrast(1.08) saturate(0.94) sepia(0.16)', tint:'radial-gradient(circle at 50% 42%,rgba(255,245,225,.14) 0%,transparent 70%)', tintBlend:'screen', zoom:false },
-  { id:'softbw',  name:'Soft B&W',       css:'grayscale(1) brightness(1.05) contrast(1.12)', tint:'', tintBlend:'normal', zoom:false },
-  { id:'haru',    name:'Haru Cool',      css:'brightness(1.06) contrast(0.98) saturate(0.90) hue-rotate(-5deg)', tint:'rgba(170,210,255,.10)', tintBlend:'screen', zoom:false },
-  { id:'ccd',     name:'Retro CCD',      css:'brightness(0.98) contrast(1.10) saturate(0.86) sepia(0.14)', tint:'', tintBlend:'normal', zoom:false, grain:true }
+  { id:'natural', name:'iPhone' },
+  { id:'rio',     name:'Rio de Janeiro' },
+  { id:'zoom',    name:'Zoom Blur' },
+  { id:'vivid',   name:'Rực rỡ' },
+  { id:'warm',    name:'Warm Flash' },
+  { id:'softbw',  name:'Soft B&W' },
+  { id:'haru',    name:'Haru Cool' },
+  { id:'ccd',     name:'Retro CCD' }
 ];
 
-let state = { tab:'frame', layout:LAYOUTS[1], frame:FRAMES[0], filter:FILTERS[0], mirror:true, facing:'user', showDate:true, shooting:false };
-let stream = null, shots = [], lastBlob = null;
+const clampByte = v => v < 0 ? 0 : (v > 255 ? 255 : v | 0);
+function makeCurve(fn) {
+  const arr = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) arr[i] = clampByte(fn(i / 255) * 255);
+  return arr;
+}
+function sCurve(x, contrast, lift = 0, top = 1) {
+  const y = 0.5 + (x - 0.5) * contrast + (x * (1 - x)) * 0.0;
+  const c = Math.max(0, Math.min(1, y));
+  return lift + c * (top - lift);
+}
+
+const LUTS = {
+  natural: {
+    r: makeCurve(x => sCurve(x, 1.04, 0, 1)),
+    g: makeCurve(x => sCurve(x, 1.04, 0, 1)),
+    b: makeCurve(x => sCurve(x, 1.04, 0, 1)),
+    sat: 1.05
+  },
+  // Rio de Janeiro chuẩn IG: shadow lift tím mận/lavender toàn khung, da hồng ấm sáng
+  rio: {
+    r: makeCurve(x => 0.14 + Math.pow(x, 0.90) * 0.86),
+    g: makeCurve(x => 0.075 + Math.pow(x, 0.98) * 0.90),
+    b: makeCurve(x => 0.195 + Math.pow(x, 1.03) * 0.775),
+    sat: 1.18,
+    grain: 9
+  },
+  zoom: {
+    r: makeCurve(x => 0.03 + Math.pow(x, 0.95) * 0.97),
+    g: makeCurve(x => 0.02 + Math.pow(x, 0.97) * 0.97),
+    b: makeCurve(x => 0.015 + Math.pow(x, 0.99) * 0.95),
+    sat: 1.08,
+    zoom: true
+  },
+  vivid: {
+    r: makeCurve(x => sCurve(x + 0.02, 1.15, 0, 1)),
+    g: makeCurve(x => sCurve(x + 0.015, 1.15, 0, 1)),
+    b: makeCurve(x => sCurve(x + 0.015, 1.15, 0, 1)),
+    sat: 1.38
+  },
+  warm: {
+    r: makeCurve(x => 0.04 + x * 0.96),
+    g: makeCurve(x => 0.02 + x * 0.94),
+    b: makeCurve(x => Math.max(0, x - 0.04) * 0.92),
+    sat: 1.02,
+    flash: true
+  },
+  softbw: {
+    r: makeCurve(x => 0.055 + sCurve(x, 1.16, 0, 0.96)),
+    g: makeCurve(x => 0.055 + sCurve(x, 1.16, 0, 0.96)),
+    b: makeCurve(x => 0.055 + sCurve(x, 1.16, 0, 0.96)),
+    sat: 0,
+    grain: 7
+  },
+  haru: {
+    r: makeCurve(x => 0.03 + Math.pow(x, 0.98) * 0.94),
+    g: makeCurve(x => 0.045 + Math.pow(x, 0.95) * 0.945),
+    b: makeCurve(x => 0.08 + Math.pow(x, 0.92) * 0.92),
+    sat: 0.90
+  },
+  // Retro CCD mới: bóng xanh rêu lạnh, highlight hơi ngả vàng, vignette & hạt phim
+  ccd: {
+    r: makeCurve(x => 0.05 + Math.pow(x, 1.06) * 0.96),
+    g: makeCurve(x => 0.07 + Math.pow(x, 1.03) * 0.92),
+    b: makeCurve(x => 0.08 + Math.pow(x, 1.08) * 0.80),
+    sat: 0.93,
+    grain: 16,
+    vignette: true
+  }
+};
+
+// Reusable offscreen canvases for 60fps preview & zero GC churn
+const fxSrc = document.createElement('canvas');
+const fxSrcCtx = fxSrc.getContext('2d', { willReadFrequently: true });
+const fxBurst = document.createElement('canvas');
+const fxBurstCtx = fxBurst.getContext('2d');
+
+function applyFilterEngine(targetCtx, w, h, filterId, isPreview) {
+  const cfg = LUTS[filterId] || LUTS.natural;
+
+  // 1) Pixel LUT + saturation + grain
+  const imgData = targetCtx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const lr = cfg.r, lg = cfg.g, lb = cfg.b;
+  const sat = cfg.sat;
+  const grain = cfg.grain || 0;
+  let seed = isPreview ? 1337 : ((Date.now() & 65535) | 1);
+
+  for (let i = 0; i < d.length; i += 4) {
+    let r = lr[d[i]], g = lg[d[i + 1]], b = lb[d[i + 2]];
+    if (sat !== 1) {
+      const lum = (r * 77 + g * 150 + b * 29) >> 8;
+      if (sat === 0) { r = g = b = lum; }
+      else {
+        r = lum + (r - lum) * sat;
+        g = lum + (g - lum) * sat;
+        b = lum + (b - lum) * sat;
+      }
+    }
+    if (grain > 0) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const n = (((seed >>> 24) / 255) - 0.5) * grain * 2;
+      r += n; g += n; b += n;
+    }
+    d[i] = clampByte(r);
+    d[i + 1] = clampByte(g);
+    d[i + 2] = clampByte(b);
+  }
+  targetCtx.putImageData(imgData, 0, 0);
+
+  // 2) True Radial Zoom-Burst (chuẩn ảnh IG mẫu: tâm rõ, rìa kéo tia xuyên tâm)
+  if (cfg.zoom) {
+    fxSrc.width = w; fxSrc.height = h;
+    fxSrcCtx.clearRect(0, 0, w, h);
+    fxSrcCtx.drawImage(targetCtx.canvas, 0, 0);
+
+    fxBurst.width = w; fxBurst.height = h;
+    fxBurstCtx.clearRect(0, 0, w, h);
+
+    const scales = isPreview
+      ? [1.05, 1.10, 1.16, 1.22, 1.28, 1.34]
+      : [1.03, 1.06, 1.10, 1.14, 1.18, 1.22, 1.26, 1.31, 1.36, 1.42];
+    const alphaEach = isPreview ? 0.24 : 0.16;
+
+    // Tia kéo tỏa tâm từ giữa khung (x=0.5, y=0.5)
+    for (let i = 0; i < scales.length; i++) {
+      const sc = scales[i];
+      const dw = w * sc, dh = h * sc;
+      fxBurstCtx.save();
+      fxBurstCtx.globalAlpha = alphaEach * (1 + i * 0.08);
+      fxBurstCtx.drawImage(fxSrc, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      fxBurstCtx.restore();
+    }
+
+    // Khoét tâm nhỏ để mắt mũi vẫn nét tự nhiên
+    fxBurstCtx.save();
+    fxBurstCtx.globalCompositeOperation = 'destination-out';
+    const minS = Math.min(w, h), maxS = Math.max(w, h);
+    const rg = fxBurstCtx.createRadialGradient(w * 0.5, h * 0.50, minS * 0.14, w * 0.5, h * 0.50, maxS * 0.58);
+    rg.addColorStop(0, 'rgba(0,0,0,1)');
+    rg.addColorStop(0.32, 'rgba(0,0,0,0.82)');
+    rg.addColorStop(0.68, 'rgba(0,0,0,0.16)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    fxBurstCtx.fillStyle = rg;
+    fxBurstCtx.fillRect(0, 0, w, h);
+    fxBurstCtx.restore();
+
+    targetCtx.drawImage(fxBurst, 0, 0);
+
+    // Chút glow mềm tự nhiên của ống kính story IG
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = 'screen';
+    const gl = targetCtx.createRadialGradient(w * 0.5, h * 0.55, 0, w * 0.5, h * 0.55, maxS * 0.72);
+    gl.addColorStop(0, 'rgba(255,244,232,0.09)');
+    gl.addColorStop(1, 'rgba(255,235,220,0)');
+    targetCtx.fillStyle = gl;
+    targetCtx.fillRect(0, 0, w, h);
+    targetCtx.restore();
+  }
+
+  // 3) Warm Flash subtle highlight center
+  if (cfg.flash) {
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = 'screen';
+    const wg = targetCtx.createRadialGradient(w * 0.5, h * 0.42, 0, w * 0.5, h * 0.42, Math.max(w, h) * 0.62);
+    wg.addColorStop(0, 'rgba(255,245,220,0.16)');
+    wg.addColorStop(1, 'rgba(255,245,220,0)');
+    targetCtx.fillStyle = wg; targetCtx.fillRect(0, 0, w, h);
+    targetCtx.restore();
+  }
+
+  // 4) Retro CCD subtle edge vignette
+  if (cfg.vignette) {
+    targetCtx.save();
+    const vg = targetCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(10,16,18,0.28)');
+    targetCtx.fillStyle = vg; targetCtx.fillRect(0, 0, w, h);
+    targetCtx.restore();
+  }
+}
+
+function drawCoverVideo(ctx, video, cw, ch, mirror) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return false;
+  const sr = vw / vh, dr = cw / ch;
+  let sx = 0, sy = 0, sw = vw, sh = vh;
+  if (sr > dr) { sw = vh * dr; sx = (vw - sw) / 2; }
+  else { sh = vw / dr; sy = (vh - sh) / 2; }
+  ctx.save();
+  if (mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+  ctx.restore();
+  return true;
+}
+
+// === STATE ===
+let state = { tab:'frame', layout:LAYOUTS[2], frame:BASE_FRAMES[0], filter:FILTERS[0], mirror:true, facing:'user', showDate:true, shooting:false };
+let stream = null, shots = [], lastBlob = null, activeCanvas = null, activeCtx = null;
 
 const stage = document.getElementById('stage');
 const framePreview = document.getElementById('frame-preview');
@@ -303,7 +553,23 @@ const resultImg = document.getElementById('result-img');
 const canvas = document.getElementById('canvas');
 const liveSource = document.getElementById('video-live');
 
-// === HELPER VẼ PATTERN DÙNG CHUNG CHO PREVIEW & CANVAS (100% KHỚP) ===
+// === CACHE ẢNH CHO KHUNG TỰ THÊM (CORS-SAFE) ===
+const imgCache = new Map();
+function loadImg(url) {
+  if (!url) return Promise.resolve(null);
+  if (imgCache.has(url)) return imgCache.get(url);
+  const p = new Promise(resolve => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = url;
+  });
+  imgCache.set(url, p);
+  return p;
+}
+
+// === PATTERN CACHE (SHARED PREVIEW ↔ CANVAS) ===
 const patternCache = {};
 function drawStar(ctx, cx, cy, outerR, innerR, rot) {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
@@ -315,7 +581,6 @@ function drawStar(ctx, cx, cy, outerR, innerR, rot) {
   }
   ctx.closePath(); ctx.fill(); ctx.restore();
 }
-
 function drawHeart(ctx, cx, cy, s, rot, fill, strokeOnly) {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(s, s);
   ctx.beginPath();
@@ -338,12 +603,11 @@ function makePatternCanvas(id) {
   if (id === 'stars') {
     c.width = 160; c.height = 160;
     ctx.fillStyle = '#3a271f'; ctx.fillRect(0, 0, 160, 160);
-    const pts = [
+    [
       [22,22,12,5.2,-.2,'#e4e4e7'], [98,30,14,6,.25,'#d4d4f7'], [142,18,7,3,.1,'#a1a1aa'],
       [62,74,9,4,-.3,'#f4f4f5'], [134,88,13,5.5,.35,'#e4e4e7'], [26,118,10,4.3,.15,'#d4d4f7'],
       [88,132,12,5.1,-.22,'#e4e4e7'], [146,144,6.5,2.8,.4,'#c4c4d8']
-    ];
-    pts.forEach(([x,y,ro,ri,rot,col]) => { ctx.fillStyle = col; drawStar(ctx, x, y, ro, ri, rot); });
+    ].forEach(([x,y,ro,ri,rot,col]) => { ctx.fillStyle = col; drawStar(ctx, x, y, ro, ri, rot); });
   } else if (id === 'ginghamBlue') {
     c.width = 64; c.height = 64;
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 64, 64);
@@ -354,10 +618,7 @@ function makePatternCanvas(id) {
     c.width = 92; c.height = 92;
     ctx.fillStyle = '#fef6d8'; ctx.fillRect(0, 0, 92, 92);
     ctx.fillStyle = '#f0c44d';
-    // Chấm bi lớn, xếp so le nửa nhịp
-    [[23,23],[69,69]].forEach(([x,y]) => {
-      ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI * 2); ctx.fill();
-    });
+    [[23,23],[69,69]].forEach(([x,y]) => { ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI * 2); ctx.fill(); });
   } else if (id === 'matchaPlaid') {
     c.width = 72; c.height = 72;
     ctx.fillStyle = '#f4f8ef'; ctx.fillRect(0, 0, 72, 72);
@@ -370,7 +631,7 @@ function makePatternCanvas(id) {
   } else if (id === 'hearts') {
     c.width = 140; c.height = 140;
     ctx.fillStyle = '#fff5f8'; ctx.fillRect(0, 0, 140, 140);
-    const items = [
+    [
       [20,24,18,-.55,'rgba(244,114,182,.72)',false],
       [74,18,13,.48,'rgba(251,113,133,.68)',false],
       [122,30,16,-.28,'rgba(219,39,119,.52)',true],
@@ -379,96 +640,113 @@ function makePatternCanvas(id) {
       [18,98,14,.32,'rgba(219,39,119,.58)',true],
       [68,116,17,-.42,'rgba(251,113,133,.74)',false],
       [124,118,14,.92,'rgba(225,29,72,.48)',false]
-    ];
-    items.forEach(([x,y,s,r,col,st]) => drawHeart(ctx, x, y, s, r, col, st));
-  } else if (id === 'paper') {
-    c.width = 120; c.height = 120;
-    ctx.fillStyle = '#eeede9'; ctx.fillRect(0, 0, 120, 120);
-    for (let i = 0; i < 420; i++) {
-      const x = (i * 53) % 120, y = (i * 97 + (i % 7) * 13) % 120;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,.028)' : 'rgba(255,255,255,.16)';
-      ctx.fillRect(x, y, 2, 1.5);
+    ].forEach(([x,y,s,r,col,st]) => drawHeart(ctx, x, y, s, r, col, st));
+  } else if (id === 'paper' || id === 'newsPaper') {
+    c.width = 140; c.height = 140;
+    ctx.fillStyle = id === 'paper' ? '#eeede9' : '#ebeae6';
+    ctx.fillRect(0, 0, 140, 140);
+    for (let i = 0; i < 650; i++) {
+      const x = (i * 59) % 140, y = (i * 103 + (i % 11) * 17) % 140;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(0,0,0,.028)' : (i % 3 === 1 ? 'rgba(0,0,0,.016)' : 'rgba(255,255,255,.2)');
+      ctx.fillRect(x, y, i % 5 === 0 ? 4 : 2, 1.4);
+    }
+    if (id === 'paper') {
+      ctx.fillStyle = 'rgba(0,0,0,.012)';
+      for (let y = 0; y < 140; y += 7) ctx.fillRect(0, y, 140, 1);
     }
   }
-  const dataUrl = c.toDataURL();
-  patternCache[id] = { canvas: c, url: dataUrl, w: c.width, h: c.height };
-  return patternCache[id];
+  return (patternCache[id] = { canvas: c, url: c.toDataURL(), w: c.width, h: c.height });
 }
 
-// === QR MATRIX MINI (15x15) ===
+// === QR CODE 21x21 (CHUẨN DENSITY VERSION 1 + TIMING + QUIET ZONE) ===
 function drawQrMatrix(ctx, x, y, size, color) {
-  const n = 15, m = size / n;
-  ctx.save(); ctx.fillStyle = color;
-  const finder = (ox, oy) => {
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x, y, size, size);
+  const pad = size * 0.08;
+  const inner = size - pad * 2;
+  const n = 21, m = inner / n;
+  const ox = x + pad, oy = y + pad;
+  ctx.fillStyle = color;
+
+  const finder = (cx, cy) => {
     for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
-      const outer = r === 0 || r === 6 || c === 0 || c === 6;
-      const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-      if (outer || inner) ctx.fillRect(x + (ox + c) * m, y + (oy + r) * m, m + .4, m + .4);
+      const edge = r === 0 || r === 6 || c === 0 || c === 6;
+      const core = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+      if (edge || core) ctx.fillRect(ox + (cx + c) * m, oy + (cy + r) * m, m + .35, m + .35);
     }
   };
-  finder(0, 0); finder(8, 0); finder(0, 8);
+  finder(0, 0); finder(14, 0); finder(0, 14);
+  for (let i = 8; i <= 12; i += 2) {
+    ctx.fillRect(ox + i * m, oy + 6 * m, m + .35, m + .35);
+    ctx.fillRect(ox + 6 * m, oy + i * m, m + .35, m + .35);
+  }
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-    const inTL = r < 8 && c < 8, inTR = r < 8 && c > 6, inBL = r > 6 && c < 8;
-    if (inTL || inTR || inBL) continue;
-    if (((r * 37 + c * 17 + r * c * 7) % 3 === 0) || ((r + c) % 5 === 0)) {
-      ctx.fillRect(x + c * m, y + r * m, m + .35, m + .35);
-    }
+    const inTL = r < 8 && c < 8, inTR = r < 8 && c > 12, inBL = r > 12 && c < 8;
+    const isTiming = (r === 6 && c >= 8 && c <= 12) || (c === 6 && r >= 8 && r <= 12);
+    if (inTL || inTR || inBL || isTiming) continue;
+    const hash = Math.sin((r * 127.1 + c * 311.7) * 0.1) * 43758.5453;
+    if ((hash - Math.floor(hash)) > 0.44) ctx.fillRect(ox + c * m, oy + r * m, m + .35, m + .35);
   }
   ctx.restore();
 }
-// Vẽ sẵn QR cho preview bill nhạc
-(function initPreviewQr() {
-  const q = document.getElementById('preview-qr');
-  drawQrMatrix(q.getContext('2d'), 4, 4, 112, '#1c1917');
-})();
+drawQrMatrix(document.getElementById('preview-qr').getContext('2d'), 0, 0, 168, '#1c1917');
 
-// === MẢNG RĂNG CƯA GIẤY XÉ (XÁC ĐỊNH CỐ ĐỊNH ĐỂ KHỚP PREVIEW ↔ EXPORT) ===
-const TORN_TOP = [0,.01,.003,.012,.005,.009,.002,.011,.004,.008,.001,.012,.006,.009,.002,.011,.004,.01,.002,.009,.005,.011,.001,.008,.004,0];
-const TORN_BOT = [0,.009,.002,.011,.005,.008,.001,.012,.004,.01,.003,.009,.006,.012,.002,.008,.005,.011,.002,.009,.004,.012,.001,.008,.003,0];
-function makeTornClipCss() {
+// === MÉP XÉ GIẤY MỊN TỰ NHIÊN (38 ĐIỂM, BIÊN ĐỘ NHỎ) ===
+const TORN_TOP = Array.from({ length: 38 }, (_, i) => {
+  if (i === 0 || i === 37) return 0.0025;
+  const h = Math.sin(i * 1.9 + 0.4) * 0.5 + Math.cos(i * 4.3) * 0.5;
+  return 0.0005 + (h + 1) * 0.0022;
+});
+const TORN_BOT = Array.from({ length: 38 }, (_, i) => {
+  if (i === 0 || i === 37) return 0.0025;
+  const h = Math.sin(i * 2.2 + 1.1) * 0.5 + Math.cos(i * 3.7) * 0.5;
+  return 0.0005 + (h + 1) * 0.0022;
+});
+const TORN_CLIP = (() => {
   const pts = [];
   TORN_TOP.forEach((v, i) => pts.push(`${(i / (TORN_TOP.length - 1) * 100).toFixed(2)}% ${(v * 100).toFixed(2)}%`));
-  for (let i = TORN_BOT.length - 1; i >= 0; i--) {
-    pts.push(`${(i / (TORN_BOT.length - 1) * 100).toFixed(2)}% ${(100 - TORN_BOT[i] * 100).toFixed(2)}%`);
-  }
+  for (let i = TORN_BOT.length - 1; i >= 0; i--) pts.push(`${(i / (TORN_BOT.length - 1) * 100).toFixed(2)}% ${(100 - TORN_BOT[i] * 100).toFixed(2)}%`);
   return `polygon(${pts.join(',')})`;
-}
-const TORN_CLIP = makeTornClipCss();
-
+})();
 function traceTornPaper(ctx, w, h) {
   ctx.beginPath();
   TORN_TOP.forEach((v, i) => {
-    const x = i / (TORN_TOP.length - 1) * w;
-    const y = v * h;
+    const x = i / (TORN_TOP.length - 1) * w, y = v * h;
     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   });
-  for (let i = TORN_BOT.length - 1; i >= 0; i--) {
-    const x = i / (TORN_BOT.length - 1) * w;
-    const y = h - TORN_BOT[i] * h;
-    ctx.lineTo(x, y);
-  }
+  for (let i = TORN_BOT.length - 1; i >= 0; i--) ctx.lineTo(i / (TORN_BOT.length - 1) * w, h - TORN_BOT[i] * h);
   ctx.closePath();
 }
 
-// === THÔNG SỐ KHUNG CHÍNH XÁC CHO TỪNG LOẠI ===
+// === TÍNH KÍCH THƯỚC KHUNG (CHÍNH XÁC, KHÔNG CẮT CHỮ) ===
 function getSpec(layout = state.layout, frame = state.frame) {
-  const w = layout.w, pad = layout.pad, gap = layout.gap;
-  let h = layout.h, topH = pad, sidePad = pad, footerH = Math.max(96, Math.round(w * 0.135));
+  const w = layout.w, gap = layout.gap;
+  let sidePad = frame.sidePadRatio ? Math.round(w * frame.sidePadRatio) : layout.pad;
+  let topH = frame.topHRatio ? Math.round(w * frame.topHRatio) : layout.pad;
+  let footerH = frame.footerHRatio ? Math.round(w * frame.footerHRatio) : Math.max(96, Math.round(w * 0.135));
+  let slotH = layout.slotH;
+
   if (frame.kind === 'film') {
     sidePad = Math.round(w * 0.088);
-    footerH = Math.max(96, Math.round(w * 0.125));
+    footerH = Math.max(96, Math.round(w * 0.12));
   } else if (frame.kind === 'music') {
     sidePad = Math.round(w * 0.068);
-    topH = Math.round(w * 0.34);
-    footerH = Math.round(w * 0.36);
-    h = layout.h + (layout.id === 'strip4' ? 140 : 190);
+    topH = Math.round(w * 0.41);
+    footerH = Math.round(w * 0.37);
+    if (layout.id === 'solo') slotH = 740;
+    else if (layout.id === 'grid2x2') slotH = 980;
+    else slotH = 1280;
   } else if (frame.kind === 'news') {
     sidePad = Math.round(w * 0.055);
-    topH = Math.round(w * 0.155);
-    footerH = Math.round(w * 0.25);
-    h = layout.h + (layout.id === 'strip4' ? 90 : 120);
+    topH = Math.round(w * 0.165);
+    footerH = Math.round(w * 0.24);
+    if (layout.id === 'solo') slotH = 820;
+    else if (layout.id === 'grid2x2') slotH = 1120;
+    else slotH = 1400;
   }
-  return { w, h, topH, sidePad, footerH, gap };
+  const h = topH + slotH + footerH;
+  return { w, h, topH, sidePad, footerH, gap, slotH };
 }
 
 function fitFrame() {
@@ -479,82 +757,136 @@ function fitFrame() {
   let pxW = availW, pxH = pxW / ratio;
   if (pxH > availH) { pxH = availH; pxW = pxH * ratio; }
   const s = pxW / spec.w;
+  const { w, topH, sidePad, footerH } = spec;
 
   framePreview.style.width = `${pxW}px`;
   framePreview.style.height = `${pxH}px`;
-  framePreview.style.padding = `${spec.topH * s}px ${spec.sidePad * s}px ${spec.footerH * s}px`;
+  framePreview.style.setProperty('--u', `${s}px`);
+  framePreview.style.padding = `${topH * s}px ${sidePad * s}px ${footerH * s}px`;
   slotsEl.style.gap = `${spec.gap * s}px`;
 
-  // Sync overlay heights
-  document.getElementById('std-footer').style.height = `${spec.footerH * s}px`;
-  document.getElementById('music-top').style.height = `${spec.topH * s}px`;
-  document.getElementById('music-bot').style.height = `${spec.footerH * s}px`;
-  document.getElementById('news-top').style.height = `${spec.topH * s}px`;
-  document.getElementById('news-bot').style.height = `${spec.footerH * s}px`;
+  // Sync std footer
+  const sf = document.getElementById('std-footer');
+  sf.style.height = `${footerH * s}px`;
+  document.getElementById('std-date').style.fontSize = `${Math.max(20, w * 0.036) * s}px`;
+  const stk = document.getElementById('custom-sticker');
+  stk.style.height = `${footerH * (state.frame.stickerScale || 0.62) * s}px`;
 
-  // Film sprocket columns
+  // Sync film sprockets
   const spL = document.getElementById('sp-left'), spR = document.getElementById('sp-right');
-  spL.style.width = `${spec.sidePad * s}px`;
-  spR.style.width = `${spec.sidePad * s}px`;
+  spL.style.width = spR.style.width = `${sidePad * s}px`;
   spL.style.left = '0'; spR.style.right = '0';
+  const fTag = document.getElementById('film-tag');
+  fTag.style.right = `${sidePad * s}px`;
+  fTag.style.bottom = `${footerH * 0.22 * s}px`;
+  fTag.style.fontSize = `${w * 0.024 * s}px`;
 
-  // Sync pattern tile scale
+  // Sync Music Receipt (1:1 với Canvas)
+  const mt = document.getElementById('music-top'), mb = document.getElementById('music-bot');
+  mt.style.height = `${topH * s}px`;
+  mt.style.padding = `${topH * 0.065 * s}px ${sidePad * s}px 0`;
+  document.getElementById('mr-t1').style.fontSize = `${w * 0.082 * s}px`;
+  document.getElementById('mr-t2').style.fontSize = `${w * 0.076 * s}px`;
+  const msub = document.getElementById('mr-sub');
+  msub.style.fontSize = `${w * 0.024 * s}px`;
+  msub.style.marginTop = `${topH * 0.032 * s}px`;
+  const mdate = document.getElementById('music-date');
+  mdate.style.fontSize = `${w * 0.020 * s}px`;
+  mdate.style.marginTop = `${topH * 0.008 * s}px`;
+
+  const mtr = document.getElementById('mr-tracks');
+  mtr.style.left = mtr.style.right = `${sidePad * s}px`;
+  mtr.style.top = `${topH * 0.685 * s}px`;
+  mtr.style.height = `${topH * 0.255 * s}px`;
+  mtr.style.fontSize = `${w * 0.020 * s}px`;
+  mtr.style.borderWidth = `${Math.max(1, w * 0.0022) * s}px`;
+
+  mb.style.height = `${footerH * s}px`;
+  mb.style.padding = `${footerH * 0.065 * s}px ${sidePad * 1.1 * s}px ${footerH * 0.06 * s}px`;
+  mb.style.gap = `${footerH * 0.038 * s}px`;
+  document.getElementById('mr-cap').style.fontSize = `${w * 0.020 * s}px`;
+  document.getElementById('mr-copy').style.fontSize = `${w * 0.016 * s}px`;
+  const pqr = document.getElementById('preview-qr');
+  pqr.style.width = pqr.style.height = `${w * 0.145 * s}px`;
+  document.getElementById('mr-end').style.fontSize = `${w * 0.021 * s}px`;
+
+  // Sync News
+  const nt = document.getElementById('news-top'), nb = document.getElementById('news-bot');
+  nt.style.height = `${topH * s}px`;
+  nt.style.padding = `${topH * 0.17 * s}px ${sidePad * s}px 0`;
+  const nwr = document.getElementById('nw-rule');
+  nwr.style.height = `${topH * 0.50 * s}px`;
+  nwr.style.borderTopWidth = `${Math.max(2, w * 0.004) * s}px`;
+  nwr.style.borderBottomWidth = `${Math.max(1.2, w * 0.0022) * s}px`;
+  document.getElementById('nw-head').style.fontSize = `${w * 0.070 * s}px`;
+  const nwm = document.getElementById('nw-meta');
+  nwm.style.fontSize = `${w * 0.020 * s}px`;
+  nwm.style.marginTop = `${topH * 0.08 * s}px`;
+
+  nb.style.height = `${footerH * s}px`;
+  nb.style.padding = `${footerH * 0.12 * s}px ${sidePad * s}px 0`;
+  const nwc = document.getElementById('nw-cols');
+  nwc.style.fontSize = `${w * 0.0195 * s}px`;
+  nwc.style.gap = `${w * 0.045 * s}px`;
+  nwc.style.paddingBottom = `${footerH * 0.10 * s}px`;
+  nwc.style.borderBottomWidth = `${Math.max(1, w * 0.0018) * s}px`;
+  const nwl = document.getElementById('nw-logo');
+  nwl.style.fontSize = `${w * 0.032 * s}px`;
+  nwl.style.marginTop = `${footerH * 0.08 * s}px`;
+
+  // Background pattern / custom bgUrl
   const f = state.frame;
-  if (f.pattern) {
+  if (f.bgUrl) {
+    framePreview.classList.add('bg-cover');
+    framePreview.style.backgroundImage = `url("${f.bgUrl}")`;
+  } else if (f.pattern && ['stars','ginghamBlue','butterPolka','matchaPlaid','hearts','paper','newsPaper'].includes(f.pattern)) {
+    framePreview.classList.remove('bg-cover');
     const p = makePatternCanvas(f.pattern);
     framePreview.style.backgroundImage = `url(${p.url})`;
     framePreview.style.backgroundSize = `${p.w * s}px ${p.h * s}px`;
   } else {
+    framePreview.classList.remove('bg-cover');
     framePreview.style.backgroundImage = 'none';
   }
 }
 
 function buildSprockets() {
-  const spL = document.getElementById('sp-left'), spR = document.getElementById('sp-right');
   const count = state.layout.id === 'strip4' ? 22 : 14;
-  spL.innerHTML = '<i></i>'.repeat(count);
-  spR.innerHTML = '<i></i>'.repeat(count);
+  document.getElementById('sp-left').innerHTML = '<i></i>'.repeat(count);
+  document.getElementById('sp-right').innerHTML = '<i></i>'.repeat(count);
 }
 
 function applyFrameStyle() {
   const f = state.frame;
+  const kind = f.kind || 'std';
   framePreview.className = `frame-preview ${f.border || ''} ${f.font === 'serif' ? 'font-serif' : ''} ${f.torn ? 'is-torn' : ''}`;
-  framePreview.style.backgroundColor = f.bg;
-  framePreview.style.color = f.text;
+  framePreview.style.backgroundColor = f.bg || '#ffffff';
+  framePreview.style.color = f.text || '#18181b';
   framePreview.style.clipPath = f.torn ? TORN_CLIP : 'none';
 
-  document.getElementById('std-footer').classList.toggle('show', f.kind === 'std' || f.kind === 'film');
-  document.getElementById('std-footer').classList.toggle('has-snoopy', f.id === 'snoopy');
-  document.getElementById('music-top').classList.toggle('show', f.kind === 'music');
-  document.getElementById('music-bot').classList.toggle('show', f.kind === 'music');
-  document.getElementById('news-top').classList.toggle('show', f.kind === 'news');
-  document.getElementById('news-bot').classList.toggle('show', f.kind === 'news');
+  document.getElementById('std-footer').classList.toggle('show', kind === 'std' || kind === 'film');
+  document.getElementById('music-top').classList.toggle('show', kind === 'music');
+  document.getElementById('music-bot').classList.toggle('show', kind === 'music');
+  document.getElementById('news-top').classList.toggle('show', kind === 'news');
+  document.getElementById('news-bot').classList.toggle('show', kind === 'news');
 
-  const isFilm = f.kind === 'film';
+  const isFilm = kind === 'film';
   document.getElementById('sp-left').classList.toggle('show', isFilm);
   document.getElementById('sp-right').classList.toggle('show', isFilm);
   document.getElementById('film-tag').classList.toggle('show', isFilm);
   if (isFilm) buildSprockets();
 
-  fitFrame();
-}
+  // Custom overlay / sticker images
+  const ov = document.getElementById('custom-overlay');
+  if (f.overlayUrl) { ov.src = f.overlayUrl; ov.classList.add('show'); loadImg(f.overlayUrl); }
+  else { ov.classList.remove('show'); ov.removeAttribute('src'); }
 
-function applyFilterToLive() {
-  const fl = state.filter;
-  const v = slotsEl.querySelector('video.main-live');
-  const bl = slotsEl.querySelector('video.blur-layer');
-  const tl = slotsEl.querySelector('.tint-layer');
-  if (v) v.style.filter = fl.css;
-  if (bl) bl.classList.toggle('on', !!fl.zoom);
-  if (tl) {
-    if (fl.tint) {
-      tl.style.background = fl.tint;
-      tl.style.mixBlendMode = fl.tintBlend || 'screen';
-      tl.style.opacity = '1';
-    } else {
-      tl.style.opacity = '0';
-    }
-  }
+  const stk = document.getElementById('custom-sticker');
+  if (f.stickerUrl) { stk.src = f.stickerUrl; stk.classList.add('show'); loadImg(f.stickerUrl); }
+  else { stk.classList.remove('show'); stk.removeAttribute('src'); }
+
+  if (f.bgUrl) loadImg(f.bgUrl);
+  fitFrame();
 }
 
 function renderOptions() {
@@ -575,16 +907,21 @@ function renderOptions() {
     FRAMES.forEach(f => {
       const b = document.createElement('button');
       b.className = 'chip' + (state.frame.id === f.id ? ' active' : '');
-      b.innerHTML = `<span class="dot" style="background:${f.dot}"></span>${f.name}`;
+      b.innerHTML = `<span class="dot" style="background:${f.dot || f.bg || '#fff'}"></span>${f.name}`;
       b.onclick = () => { state.frame = f; renderOptions(); applyFrameStyle(); };
       optRow.appendChild(b);
     });
+    const addB = document.createElement('button');
+    addB.className = 'chip add-chip';
+    addB.textContent = '+ Khung';
+    addB.onclick = openAddModal;
+    optRow.appendChild(addB);
   } else {
     FILTERS.forEach(fl => {
       const b = document.createElement('button');
       b.className = 'chip' + (state.filter.id === fl.id ? ' active' : '');
       b.textContent = fl.name;
-      b.onclick = () => { state.filter = fl; renderOptions(); applyFilterToLive(); };
+      b.onclick = () => { state.filter = fl; renderOptions(); };
       optRow.appendChild(b);
     });
   }
@@ -597,6 +934,7 @@ function renderStage() {
   slotsEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   slotsEl.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
   slotsEl.innerHTML = '';
+  activeCanvas = null; activeCtx = null;
 
   const activeIdx = Math.min(shots.length, total - 1);
   shotCountEl.textContent = `${shots.length}/${total}`;
@@ -604,31 +942,17 @@ function renderStage() {
   for (let i = 0; i < total; i++) {
     const div = document.createElement('div');
     div.className = 'slot';
-
     if (shots[i]) {
       const img = document.createElement('img');
       img.src = shots[i].dataUrl;
       div.appendChild(img);
     } else if (i === activeIdx) {
-      const v = document.createElement('video');
-      v.className = 'main-live' + (state.mirror ? ' mirror' : '');
-      v.autoplay = true; v.playsInline = true; v.muted = true;
-      v.srcObject = stream;
-      v.style.filter = state.filter.css;
-      v.play().catch(() => {});
-      div.appendChild(v);
-
-      const bl = document.createElement('video');
-      bl.className = 'blur-layer' + (state.mirror ? ' mirror' : '') + (state.filter.zoom ? ' on' : '');
-      bl.autoplay = true; bl.playsInline = true; bl.muted = true;
-      bl.srcObject = stream;
-      bl.play().catch(() => {});
-      div.appendChild(bl);
-
-      const tl = document.createElement('div');
-      tl.className = 'tint-layer';
-      div.appendChild(tl);
-      requestAnimationFrame(applyFilterToLive);
+      const cv = document.createElement('canvas');
+      cv.className = 'live-canvas';
+      cv.width = 300; cv.height = 300;
+      div.appendChild(cv);
+      activeCanvas = cv;
+      activeCtx = cv.getContext('2d', { willReadFrequently: true });
     } else {
       const num = document.createElement('span');
       num.className = 'slot-num';
@@ -639,6 +963,28 @@ function renderStage() {
   }
 }
 
+// === LIVE CANVAS PREVIEW LOOP (CHẠY MƯỢT & KHỚP 100% FILTER) ===
+let rafBusy = false;
+function previewLoop() {
+  if (activeCanvas && activeCtx && liveSource.readyState >= 2 && !rafBusy) {
+    rafBusy = true;
+    const rect = activeCanvas.getBoundingClientRect();
+    const ratio = rect.height > 10 ? rect.width / rect.height : 1;
+    const pw = 300;
+    const ph = Math.max(120, Math.min(480, Math.round(pw / Math.max(0.45, Math.min(2.2, ratio)))));
+    if (activeCanvas.width !== pw || activeCanvas.height !== ph) {
+      activeCanvas.width = pw; activeCanvas.height = ph;
+    }
+    if (drawCoverVideo(activeCtx, liveSource, pw, ph, state.mirror)) {
+      applyFilterEngine(activeCtx, pw, ph, state.filter.id, true);
+    }
+    rafBusy = false;
+  }
+  requestAnimationFrame(previewLoop);
+}
+requestAnimationFrame(previewLoop);
+
+// === TAB & CAMERA CONTROLS ===
 document.querySelectorAll('.tab').forEach(t => {
   t.onclick = () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
@@ -656,9 +1002,9 @@ async function startCamera() {
       audio: false
     });
     liveSource.srcObject = stream;
-    liveSource.play().catch(() => {});
+    await liveSource.play().catch(() => {});
     renderStage();
-  } catch (e) {
+  } catch {
     alert('Không mở được camera. Hãy kiểm tra quyền truy cập camera trong Safari.');
   }
 }
@@ -666,22 +1012,17 @@ async function startCamera() {
 document.getElementById('btn-mirror').onclick = e => {
   state.mirror = !state.mirror;
   e.target.classList.toggle('active', state.mirror);
-  slotsEl.querySelectorAll('video').forEach(v => v.classList.toggle('mirror', state.mirror));
 };
-
 document.getElementById('btn-switch').onclick = () => {
   state.facing = state.facing === 'user' ? 'environment' : 'user';
   state.mirror = state.facing === 'user';
   document.getElementById('btn-mirror').classList.toggle('active', state.mirror);
   startCamera();
 };
-
 document.getElementById('btn-reset').onclick = () => {
   if (state.shooting) return;
-  shots = [];
-  renderStage();
+  shots = []; renderStage();
 };
-
 btnDate.onclick = () => {
   state.showDate = !state.showDate;
   document.body.classList.toggle('hide-date', !state.showDate);
@@ -692,108 +1033,19 @@ btnDate.onclick = () => {
 window.addEventListener('resize', fitFrame);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// Grain tile nhẹ cho Retro CCD
-let grainTile = null;
-function getGrainTile() {
-  if (grainTile) return grainTile;
-  const g = document.createElement('canvas'); g.width = 96; g.height = 96;
-  const gx = g.getContext('2d');
-  const img = gx.createImageData(96, 96);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const v = 128 + (Math.random() - .5) * 90;
-    img.data[i] = img.data[i+1] = img.data[i+2] = v;
-    img.data[i+3] = 22;
-  }
-  gx.putImageData(img, 0, 0);
-  return (grainTile = g);
-}
-
-// Chụp 1 tấm kèm đầy đủ overlay chuẩn IG
-function captureShot() {
-  const vw = liveSource.videoWidth || 640;
-  const vh = liveSource.videoHeight || 480;
-  const fl = state.filter;
+// === CHỤP 1 TẤM FULL-RES KHỚP TỶ LỆ Ô & FILTER ===
+function captureShotForSlot(cellW, cellH) {
+  const maxSide = 960;
+  const dr = cellW / cellH;
+  const cw = dr >= 1 ? maxSide : Math.round(maxSide * dr);
+  const ch = dr >= 1 ? Math.round(maxSide / dr) : maxSide;
   const c = document.createElement('canvas');
-  c.width = vw; c.height = vh;
-  const ctx = c.getContext('2d');
-
-  // Layer 1: sharp filtered frame
-  ctx.save();
-  ctx.filter = fl.css;
-  if (state.mirror) { ctx.translate(vw, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(liveSource, 0, 0, vw, vh);
-  ctx.restore();
-
-  // Layer 2: Zoom Blur IG (rõ tâm, nhòe tỏa rìa)
-  if (fl.zoom) {
-    const tmp = document.createElement('canvas');
-    tmp.width = vw; tmp.height = vh;
-    const tctx = tmp.getContext('2d');
-    [1.06, 1.13, 1.20].forEach((sc, idx) => {
-      tctx.save();
-      tctx.globalAlpha = idx === 0 ? 0.36 : 0.28;
-      tctx.filter = `blur(${5 + idx * 3}px) brightness(1.06) saturate(1.12)`;
-      if (state.mirror) { tctx.translate(vw, 0); tctx.scale(-1, 1); }
-      const dx = -(vw * (sc - 1)) / 2, dy = -(vh * (sc - 1)) / 2;
-      tctx.drawImage(liveSource, dx, dy, vw * sc, vh * sc);
-      tctx.restore();
-    });
-    // Khoét tâm sắc nét
-    tctx.save();
-    tctx.globalCompositeOperation = 'destination-out';
-    const rMax = Math.max(vw, vh) * 0.56;
-    const rg = tctx.createRadialGradient(vw / 2, vh * 0.48, rMax * 0.24, vw / 2, vh * 0.48, rMax * 0.96);
-    rg.addColorStop(0, 'rgba(0,0,0,1)');
-    rg.addColorStop(0.5, 'rgba(0,0,0,0.5)');
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    tctx.fillStyle = rg;
-    tctx.fillRect(0, 0, vw, vh);
-    tctx.restore();
-    ctx.drawImage(tmp, 0, 0);
-
-    // Ánh hồng mơ màng nhẹ
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const zTint = ctx.createRadialGradient(vw/2, vh*0.48, 0, vw/2, vh*0.48, Math.max(vw, vh)*0.65);
-    zTint.addColorStop(0, 'rgba(255,215,230,0.08)');
-    zTint.addColorStop(1, 'rgba(255,155,195,0.16)');
-    ctx.fillStyle = zTint; ctx.fillRect(0, 0, vw, vh);
-    ctx.restore();
-  }
-
-  // Layer 3: Rio de Janeiro rosy lift
-  if (fl.id === 'rio') {
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const g = ctx.createLinearGradient(0, 0, vw * 0.85, vh);
-    g.addColorStop(0, 'rgba(255,120,175,0.23)');
-    g.addColorStop(0.55, 'rgba(255,175,150,0.12)');
-    g.addColorStop(1, 'rgba(255,220,160,0.10)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
-    ctx.restore();
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = 'rgba(255,225,240,0.05)';
-    ctx.fillRect(0, 0, vw, vh);
-    ctx.restore();
-  } else if (fl.id === 'haru') {
-    ctx.save(); ctx.globalCompositeOperation = 'screen';
-    ctx.fillStyle = 'rgba(170,210,255,0.10)'; ctx.fillRect(0, 0, vw, vh);
-    ctx.restore();
-  } else if (fl.id === 'warm') {
-    ctx.save(); ctx.globalCompositeOperation = 'screen';
-    const wg = ctx.createRadialGradient(vw/2, vh*0.42, 0, vw/2, vh*0.42, Math.max(vw,vh)*0.6);
-    wg.addColorStop(0, 'rgba(255,245,225,0.14)'); wg.addColorStop(1, 'rgba(255,245,225,0)');
-    ctx.fillStyle = wg; ctx.fillRect(0, 0, vw, vh);
-    ctx.restore();
-  } else if (fl.grain) {
-    ctx.save();
-    ctx.fillStyle = ctx.createPattern(getGrainTile(), 'repeat');
-    ctx.fillRect(0, 0, vw, vh);
-    ctx.restore();
-  }
-
-  return { canvas: c, dataUrl: c.toDataURL('image/jpeg', 0.88) };
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, ch);
+  drawCoverVideo(ctx, liveSource, cw, ch, state.mirror);
+  applyFilterEngine(ctx, cw, ch, state.filter.id, false);
+  return { canvas: c, dataUrl: c.toDataURL('image/jpeg', 0.90) };
 }
 
 async function startSession() {
@@ -801,50 +1053,25 @@ async function startSession() {
   const total = state.layout.cols * state.layout.rows;
   if (shots.length >= total) shots = [];
 
-  state.shooting = true;
-  btnShoot.disabled = true;
+  const spec = getSpec();
+  const cellW = (spec.w - spec.sidePad * 2 - spec.gap * (state.layout.cols - 1)) / state.layout.cols;
+  const cellH = (spec.h - spec.topH - spec.footerH - spec.gap * (state.layout.rows - 1)) / state.layout.rows;
 
+  state.shooting = true; btnShoot.disabled = true;
   for (let i = shots.length; i < total; i++) {
     renderStage();
     countdownEl.style.display = 'flex';
-    for (let s = 3; s >= 1; s--) {
-      countdownEl.textContent = s;
-      await sleep(750);
-    }
+    for (let s = 3; s >= 1; s--) { countdownEl.textContent = s; await sleep(700); }
     countdownEl.style.display = 'none';
     flashEl.style.opacity = '1';
-    shots.push(captureShot());
+    shots.push(captureShotForSlot(cellW, cellH));
     await sleep(110);
     flashEl.style.opacity = '0';
     renderStage();
     if (i < total - 1) await sleep(420);
   }
-
-  buildResult();
-  state.shooting = false;
-  btnShoot.disabled = false;
-}
-
-// === VẼ BÉ SNOOPY TRÊN CANVAS XUẤT FILE ===
-function drawSnoopyCanvas(ctx, cx, cy, targetH) {
-  const sc = targetH / 38;
-  ctx.save();
-  ctx.translate(cx - 34 * sc, cy - 31 * sc);
-  ctx.scale(sc, sc);
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#18181b'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(18,32); ctx.bezierCurveTo(18,21,25,14,35,14);
-  ctx.bezierCurveTo(43,14,49,19,49,26); ctx.bezierCurveTo(49,30,46,33,42,33);
-  ctx.lineTo(39,33); ctx.lineTo(39,43); ctx.quadraticCurveTo(39,48,34,48);
-  ctx.lineTo(29,48); ctx.quadraticCurveTo(24,48,24,43); ctx.lineTo(24,40);
-  ctx.quadraticCurveTo(18,40,18,32); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#18181b';
-  ctx.beginPath(); ctx.ellipse(26,30,5.5,9,-0.24,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(48,24,3.1,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(38,23,1.9,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(35,31); ctx.quadraticCurveTo(38.5,33,42,30.5); ctx.stroke();
-  ctx.restore();
+  await buildResult();
+  state.shooting = false; btnShoot.disabled = false;
 }
 
 function wrapText(ctx, text, x, y, maxW, lh) {
@@ -859,26 +1086,35 @@ function wrapText(ctx, text, x, y, maxW, lh) {
 }
 
 // === VẼ ẢNH THÀNH PHẨM ĐỒNG BỘ 100% VỚI PREVIEW ===
-function buildResult() {
+async function buildResult() {
   const f = state.frame, lay = state.layout;
+  const kind = f.kind || 'std';
   const spec = getSpec(lay, f);
   const { w, h, topH, sidePad, footerH, gap } = spec;
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, w, h);
 
+  const [bgImg, overlayImg, stickerImg] = await Promise.all([
+    loadImg(f.bgUrl), loadImg(f.overlayUrl), loadImg(f.stickerUrl)
+  ]);
+
   ctx.save();
   if (f.torn) { traceTornPaper(ctx, w, h); ctx.clip(); }
 
-  // Nền màu hoặc Pattern
-  ctx.fillStyle = f.bg; ctx.fillRect(0, 0, w, h);
-  if (f.pattern) {
+  ctx.fillStyle = f.bg || '#ffffff'; ctx.fillRect(0, 0, w, h);
+  if (bgImg) {
+    const sr = bgImg.width / bgImg.height, dr = w / h;
+    let sx = 0, sy = 0, sw = bgImg.width, sh = bgImg.height;
+    if (sr > dr) { sw = bgImg.height * dr; sx = (bgImg.width - sw) / 2; }
+    else { sh = bgImg.width / dr; sy = (bgImg.height - sh) / 2; }
+    ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, w, h);
+  } else if (f.pattern && ['stars','ginghamBlue','butterPolka','matchaPlaid','hearts','paper','newsPaper'].includes(f.pattern)) {
     const p = makePatternCanvas(f.pattern);
     ctx.fillStyle = ctx.createPattern(p.canvas, 'repeat');
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Viền slot & ảnh chụp
   const cellW = (w - sidePad * 2 - gap * (lay.cols - 1)) / lay.cols;
   const cellH = (h - topH - footerH - gap * (lay.rows - 1)) / lay.rows;
 
@@ -892,85 +1128,80 @@ function buildResult() {
     else if (f.border === 'bordered-dark') { ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(dx - 3, dy - 3, cellW + 6, cellH + 6); }
     else if (f.border === 'bordered-ink') { ctx.fillStyle = 'rgba(28,25,23,.18)'; ctx.fillRect(dx - 2, dy - 2, cellW + 4, cellH + 4); }
 
-    const sr = s.canvas.width / s.canvas.height, dr = cellW / cellH;
-    let sx = 0, sy = 0, sw = s.canvas.width, sh = s.canvas.height;
-    if (sr > dr) { sw = s.canvas.height * dr; sx = (s.canvas.width - sw) / 2; }
-    else { sh = s.canvas.width / dr; sy = (s.canvas.height - sh) / 2; }
-    ctx.drawImage(s.canvas, sx, sy, sw, sh, dx, dy, cellW, cellH);
+    ctx.drawImage(s.canvas, 0, 0, s.canvas.width, s.canvas.height, dx, dy, cellW, cellH);
   });
 
-  // Họa tiết riêng từng khung
-  if (f.kind === 'film') {
+  if (overlayImg) ctx.drawImage(overlayImg, 0, 0, w, h);
+
+  if (kind === 'film') {
     const count = lay.id === 'strip4' ? 22 : 14;
-    const holeW = sidePad * 0.56, holeH = holeW / 0.72;
-    const step = h / count;
+    const holeW = sidePad * 0.56, holeH = holeW / 0.72, step = h / count;
     ctx.fillStyle = 'rgba(212,212,216,0.88)';
     for (let i = 0; i < count; i++) {
       const hy = step * i + (step - holeH) / 2;
       ctx.beginPath(); ctx.roundRect((sidePad - holeW) / 2, hy, holeW, holeH, 4); ctx.fill();
       ctx.beginPath(); ctx.roundRect(w - sidePad + (sidePad - holeW) / 2, hy, holeW, holeH, 4); ctx.fill();
     }
-    ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'right';
-    ctx.font = `700 ${Math.round(w * 0.025)}px ui-monospace, Menlo, monospace`;
-    ctx.fillText('400', w - sidePad, h - footerH * 0.25);
+    ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 ${Math.round(w * 0.024)}px ui-monospace, Menlo, monospace`;
+    ctx.fillText('400', w - sidePad, h - footerH * 0.22);
   }
 
-  if (f.kind === 'std' || f.kind === 'film') {
+  if (kind === 'std' || kind === 'film') {
     const fy = h - footerH / 2;
     const fs = Math.round(Math.max(20, w * 0.036));
-    ctx.fillStyle = f.text;
-    ctx.textBaseline = 'middle';
     const fontFam = f.font === 'serif' ? 'Georgia, serif' : 'ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = f.text || '#18181b';
+    ctx.textBaseline = 'middle';
     ctx.font = `700 ${fs}px ${fontFam}`;
     ctx.letterSpacing = `${Math.round(fs * 0.22)}px`;
-    if (f.id === 'snoopy') {
-      const snoopyH = footerH * 0.60;
+    if (stickerImg) {
+      const sh = footerH * (f.stickerScale || 0.62);
+      const sw = sh * (stickerImg.width / stickerImg.height);
       if (state.showDate) {
-        const textW = ctx.measureText(DATE_STR).width;
-        const totalW = snoopyH * 0.95 + 18 + textW;
-        const startX = (w - totalW) / 2;
-        drawSnoopyCanvas(ctx, startX + snoopyH * 0.45, fy, snoopyH);
+        const tw = ctx.measureText(DATE_STR).width;
+        const startX = (w - (sw + 18 + tw)) / 2;
+        ctx.drawImage(stickerImg, startX, fy - sh / 2, sw, sh);
         ctx.textAlign = 'left';
-        ctx.fillText(DATE_STR, startX + snoopyH * 0.95 + 18, fy + 2);
+        ctx.fillText(DATE_STR, startX + sw + 18, fy + 2);
       } else {
-        drawSnoopyCanvas(ctx, w / 2, fy, snoopyH * 1.05);
+        ctx.drawImage(stickerImg, (w - sw) / 2, fy - sh / 2, sw, sh);
       }
     } else if (state.showDate) {
       ctx.textAlign = 'center';
       ctx.fillText(DATE_STR, w / 2, fy + 2);
     }
     ctx.letterSpacing = '0px';
-  } else if (f.kind === 'music') {
-    // Header
+  } else if (kind === 'music') {
     ctx.fillStyle = '#1c1917'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    const tSize = Math.round(w * 0.092);
-    ctx.font = `900 ${tSize}px "Arial Black", Impact, sans-serif`;
-    ctx.fillText('SUMMER', w / 2, topH * 0.30);
-    ctx.font = `italic 400 ${Math.round(tSize * 0.92)}px Georgia, serif`;
+    const t1 = Math.round(w * 0.082), t2 = Math.round(w * 0.076);
+    ctx.font = `900 ${t1}px "Arial Black", Impact, sans-serif`;
+    ctx.fillText('SUMMER', w / 2, topH * 0.065 + t1 * 0.85);
+    const y2 = topH * 0.065 + t1 * 0.88 + t2 * 0.86;
+    ctx.font = `italic 400 ${Math.round(t2 * 0.92)}px Georgia, serif`;
     const goW = ctx.measureText('go ').width;
-    ctx.font = `900 ${tSize}px "Arial Black", Impact, sans-serif`;
+    ctx.font = `900 ${t2}px "Arial Black", Impact, sans-serif`;
     const crW = ctx.measureText('crazy').width;
     const bx = (w - (goW + crW)) / 2;
     ctx.textAlign = 'left';
-    ctx.font = `italic 400 ${Math.round(tSize * 0.92)}px Georgia, serif`;
-    ctx.fillText('go ', bx, topH * 0.56);
-    ctx.font = `900 ${tSize}px "Arial Black", Impact, sans-serif`;
-    ctx.fillText('crazy', bx + goW, topH * 0.56);
+    ctx.font = `italic 400 ${Math.round(t2 * 0.92)}px Georgia, serif`;
+    ctx.fillText('go ', bx, y2);
+    ctx.font = `900 ${t2}px "Arial Black", Impact, sans-serif`;
+    ctx.fillText('crazy', bx + goW, y2);
 
     ctx.textAlign = 'center';
-    ctx.font = `800 ${Math.round(w * 0.026)}px -apple-system, sans-serif`;
+    ctx.font = `800 ${Math.round(w * 0.024)}px -apple-system, sans-serif`;
     ctx.letterSpacing = `${Math.round(w * 0.004)}px`;
-    ctx.fillText('TRACK ORDER', w / 2, topH * 0.67);
+    ctx.fillText('TRACK ORDER', w / 2, y2 + topH * 0.085);
     if (state.showDate) {
       ctx.fillStyle = '#57534e';
-      ctx.font = `600 ${Math.round(w * 0.022)}px ui-monospace, Menlo, monospace`;
-      ctx.fillText(DATE_STR, w / 2, topH * 0.745);
+      ctx.font = `600 ${Math.round(w * 0.020)}px ui-monospace, Menlo, monospace`;
+      ctx.fillText(DATE_STR, w / 2, y2 + topH * 0.148);
     }
     ctx.letterSpacing = '0px';
 
-    // Track lines
-    const ty1 = topH * 0.785, ty2 = topH * 0.945;
-    ctx.strokeStyle = '#1c1917'; ctx.lineWidth = Math.max(1.5, w * 0.0025);
+    const ty1 = topH * 0.685, ty2 = topH * 0.94;
+    ctx.strokeStyle = '#1c1917'; ctx.lineWidth = Math.max(1.5, w * 0.0022);
     ctx.beginPath(); ctx.moveTo(sidePad, ty1); ctx.lineTo(w - sidePad, ty1); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(sidePad, ty2); ctx.lineTo(w - sidePad, ty2); ctx.stroke();
 
@@ -980,13 +1211,13 @@ function buildResult() {
       ['03. EVERYTHING - NIGHT', '04:23'],
       ['TOTAL', '04:23']
     ];
-    const rowFs = Math.round(w * 0.021);
-    const stepY = (ty2 - ty1) / 4.2;
+    const rowFs = Math.round(w * 0.020);
+    const stepY = (ty2 - ty1) / 4;
     rowsTxt.forEach(([l, r], i) => {
-      const ry = ty1 + stepY * (i + 0.85);
+      const ry = ty1 + stepY * (i + 0.68);
       if (i === 3) {
         ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#78716c'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(sidePad, ry - rowFs * 0.92); ctx.lineTo(w - sidePad, ry - rowFs * 0.92); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sidePad, ty1 + stepY * 3); ctx.lineTo(w - sidePad, ty1 + stepY * 3); ctx.stroke();
         ctx.restore();
       }
       ctx.fillStyle = '#1c1917';
@@ -995,56 +1226,50 @@ function buildResult() {
       ctx.textAlign = 'right'; ctx.fillText(r, w - sidePad, ry);
     });
 
-    // Footer caption + QR
     const by0 = h - footerH;
+    const cfs = Math.round(w * 0.020);
     ctx.fillStyle = '#57534e'; ctx.textAlign = 'center';
-    const cfs = Math.round(w * 0.021);
     ctx.font = `400 ${cfs}px ui-monospace, Menlo, monospace`;
-    wrapText(ctx, 'Crafted for the now. Simple, honest, and effortlessly timeless. Some moments deserve to be felt, not just remembered.', w / 2, by0 + footerH * 0.14, w - sidePad * 2.2, cfs * 1.38);
+    wrapText(ctx, 'Crafted for the now. Simple, honest, and effortlessly timeless. Some moments deserve to be felt, not just remembered.', w / 2, by0 + footerH * 0.13, w - sidePad * 2.2, cfs * 1.36);
 
     ctx.fillStyle = '#78716c';
-    ctx.font = `600 ${Math.round(w * 0.017)}px -apple-system, sans-serif`;
-    ctx.fillText('ALL RIGHTS RESERVED', w / 2, by0 + footerH * 0.42);
+    ctx.font = `600 ${Math.round(w * 0.016)}px -apple-system, sans-serif`;
+    ctx.fillText('ALL RIGHTS RESERVED', w / 2, by0 + footerH * 0.40);
 
-    const qrS = Math.round(w * 0.155);
-    drawQrMatrix(ctx, (w - qrS) / 2, by0 + footerH * 0.46, qrS, '#1c1917');
+    const qrS = Math.round(w * 0.145);
+    drawQrMatrix(ctx, (w - qrS) / 2, by0 + footerH * 0.445, qrS, '#1c1917');
 
     ctx.fillStyle = '#292524';
-    ctx.font = `italic 500 ${Math.round(w * 0.022)}px Georgia, serif`;
-    ctx.fillText('THE ART OF THE MOMENT', w / 2, by0 + footerH * 0.90);
-  } else if (f.kind === 'news') {
-    // Masthead
+    ctx.font = `italic 500 ${Math.round(w * 0.021)}px Georgia, serif`;
+    ctx.fillText('THE ART OF THE MOMENT', w / 2, by0 + footerH * 0.91);
+  } else if (kind === 'news') {
     ctx.strokeStyle = '#18181b';
     ctx.lineWidth = Math.max(2, w * 0.004);
-    ctx.beginPath(); ctx.moveTo(sidePad, topH * 0.24); ctx.lineTo(w - sidePad, topH * 0.24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sidePad, topH * 0.17); ctx.lineTo(w - sidePad, topH * 0.17); ctx.stroke();
     ctx.lineWidth = Math.max(1.2, w * 0.0022);
-    ctx.beginPath(); ctx.moveTo(sidePad, topH * 0.69); ctx.lineTo(w - sidePad, topH * 0.69); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sidePad, topH * 0.67); ctx.lineTo(w - sidePad, topH * 0.67); ctx.stroke();
 
     ctx.fillStyle = '#18181b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `900 ${Math.round(w * 0.072)}px Georgia, "Times New Roman", serif`;
-    ctx.letterSpacing = `${Math.round(w * 0.006)}px`;
-    ctx.fillText('BREAKING NEWS', w / 2, topH * 0.47);
+    ctx.font = `900 ${Math.round(w * 0.070)}px Georgia, "Times New Roman", serif`;
+    ctx.letterSpacing = `${Math.round(w * 0.005)}px`;
+    ctx.fillText('BREAKING NEWS', w / 2, topH * 0.42);
     ctx.letterSpacing = '0px';
 
-    const mfs = Math.round(w * 0.021);
     ctx.fillStyle = '#52525b';
-    ctx.font = `600 ${mfs}px ui-monospace, Menlo, monospace`;
+    ctx.font = `600 ${Math.round(w * 0.020)}px ui-monospace, Menlo, monospace`;
     ctx.textAlign = 'left'; ctx.fillText('VOL. 026', sidePad, topH * 0.84);
     if (state.showDate) { ctx.textAlign = 'center'; ctx.fillText(DATE_STR, w / 2, topH * 0.84); }
     ctx.textAlign = 'right'; ctx.fillText('LOCAL EDITION', w - sidePad, topH * 0.84);
 
-    // 2 cột chữ editorial footer
-    const by0 = h - footerH;
-    const colGap = w * 0.045;
-    const colW = (w - sidePad * 2 - colGap) / 2;
-    const nfs = Math.round(w * 0.02);
+    const by0 = h - footerH, colGap = w * 0.045, colW = (w - sidePad * 2 - colGap) / 2;
+    const nfs = Math.round(w * 0.0195);
     ctx.fillStyle = '#3f3f46'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.font = `400 ${nfs}px Georgia, serif`;
-    wrapText(ctx, 'Tonight marks another effortless capture from the pocket booth. No queues, no flash glare, just clean frames straight to the album.', sidePad, by0 + footerH * 0.22, colW, nfs * 1.38);
-    wrapText(ctx, 'Keep it simple and real. Flip the mirror, test a rosy film tone, and save the strip before the night wraps up.', sidePad + colW + colGap, by0 + footerH * 0.22, colW, nfs * 1.38);
+    wrapText(ctx, 'Tonight marks another effortless capture from the pocket booth. No queues, no flash glare, just clean frames straight to the album.', sidePad, by0 + footerH * 0.22, colW, nfs * 1.36);
+    wrapText(ctx, 'Keep it simple and real. Flip the mirror, test a rosy film tone, and save the strip before the night wraps up.', sidePad + colW + colGap, by0 + footerH * 0.22, colW, nfs * 1.36);
 
     ctx.strokeStyle = '#71717a'; ctx.lineWidth = Math.max(1, w * 0.0018);
-    ctx.beginPath(); ctx.moveTo(sidePad, by0 + footerH * 0.68); ctx.lineTo(w - sidePad, by0 + footerH * 0.68); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sidePad, by0 + footerH * 0.67); ctx.lineTo(w - sidePad, by0 + footerH * 0.67); ctx.stroke();
 
     ctx.fillStyle = '#18181b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `900 ${Math.round(w * 0.032)}px Georgia, serif`;
@@ -1054,14 +1279,9 @@ function buildResult() {
   }
 
   ctx.restore();
-
-  // Viền mờ quanh mép xé giấy để dễ nhìn kể cả khi nền album màu trắng
   if (f.torn) {
-    ctx.save();
-    traceTornPaper(ctx, w, h);
-    ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.save(); traceTornPaper(ctx, w, h);
+    ctx.strokeStyle = 'rgba(0,0,0,0.14)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.restore();
   }
 
@@ -1074,21 +1294,208 @@ function buildResult() {
 
 btnShoot.onclick = startSession;
 document.getElementById('btn-close').onclick = () => { modal.classList.remove('open'); shots = []; renderStage(); };
-
 document.getElementById('btn-save').onclick = async () => {
   if (!lastBlob) return;
   const file = new File([lastBlob], `photobooth-${Date.now()}.png`, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Photobooth' }); return; } catch (_) {}
+    try { await navigator.share({ files: [file], title: 'Photobooth' }); return; } catch {}
   }
-  const a = document.createElement('a');
-  a.href = resultImg.src;
-  a.download = file.name;
-  a.click();
+  const a = document.createElement('a'); a.href = resultImg.src; a.download = file.name; a.click();
 };
 
-renderOptions();
+// === QUẢN LÝ KHUNG TỰ THÊM (LOCAL + GITHUB TOKEN API) ===
+const addModal = document.getElementById('add-modal');
+const frameJsonEl = document.getElementById('frame-json');
+const ghTokenEl = document.getElementById('gh-token');
+const ghRepoEl = document.getElementById('gh-repo');
+const ghPathEl = document.getElementById('gh-path');
+const addStatusEl = document.getElementById('add-status');
+const customListEl = document.getElementById('custom-list');
+
+ghTokenEl.value = storeGet('pb_gh_token', '');
+ghRepoEl.value = storeGet('pb_gh_repo', 'tranhoanghuy3121gmn/HTML-Web');
+ghPathEl.value = storeGet('pb_gh_path', 'w/hangout/frames.json');
+
+function rebuildFrames() {
+  const map = new Map();
+  BASE_FRAMES.forEach(f => map.set(f.id, f));
+  customFrames.forEach(f => map.set(f.id, f));
+  FRAMES = Array.from(map.values());
+  if (!FRAMES.find(x => x.id === state.frame.id)) state.frame = FRAMES[0];
+  renderOptions();
+  renderCustomList();
+}
+function saveLocalCustom() { storeSet('pb_custom_frames', JSON.stringify(customFrames)); }
+function loadLocalCustom() {
+  try {
+    const arr = JSON.parse(storeGet('pb_custom_frames', '[]'));
+    if (Array.isArray(arr)) customFrames = arr;
+  } catch {}
+}
+async function loadRemoteFrames() {
+  try {
+    const res = await fetch(`./frames.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const arr = await res.json();
+    if (Array.isArray(arr)) {
+      const merged = new Map();
+      arr.forEach(f => f && f.id && merged.set(f.id, f));
+      customFrames.forEach(f => f && f.id && merged.set(f.id, f));
+      customFrames = Array.from(merged.values());
+      saveLocalCustom();
+      rebuildFrames();
+    }
+  } catch {}
+}
+
+function renderCustomList() {
+  customListEl.innerHTML = '';
+  if (!customFrames.length) {
+    customListEl.innerHTML = '<div style="font-size:11px;color:#71717a;text-align:center;padding:4px">Chưa có khung tự thêm.</div>';
+    return;
+  }
+  customFrames.forEach(cf => {
+    const row = document.createElement('div');
+    row.className = 'custom-item';
+    row.innerHTML = `<span>${cf.name || cf.id}</span>`;
+    const del = document.createElement('button');
+    del.className = 'del-btn'; del.textContent = 'Xóa';
+    del.onclick = () => {
+      customFrames = customFrames.filter(x => x.id !== cf.id);
+      saveLocalCustom(); rebuildFrames(); applyFrameStyle();
+      addStatusEl.textContent = 'Đã xóa local (bấm Lưu lên GitHub nếu muốn đồng bộ).';
+    };
+    row.appendChild(del);
+    customListEl.appendChild(row);
+  });
+}
+
+function openAddModal() { addModal.classList.add('open'); renderCustomList(); }
+document.getElementById('add-close').onclick = () => addModal.classList.remove('open');
+
+document.getElementById('btn-tpl-sticker').onclick = () => {
+  frameJsonEl.value = JSON.stringify({
+    id: 'snoopy-custom',
+    name: 'Snoopy PNG',
+    bg: '#fbfaf5',
+    text: '#18181b',
+    border: 'bordered-ink',
+    font: 'mono',
+    stickerUrl: './snoopy.png',
+    stickerScale: 0.65
+  }, null, 2);
+};
+document.getElementById('btn-tpl-overlay').onclick = () => {
+  frameJsonEl.value = JSON.stringify({
+    id: 'bill-real',
+    name: 'Bill Thật',
+    bg: '#efeee9',
+    text: '#1c1917',
+    bgUrl: './bill-paper.jpg',
+    overlayUrl: './bill-overlay.png',
+    topHRatio: 0.36,
+    sidePadRatio: 0.07,
+    footerHRatio: 0.30
+  }, null, 2);
+};
+
+function parseDraftFrame() {
+  const raw = frameJsonEl.value.trim();
+  if (!raw) return null;
+  const obj = JSON.parse(raw);
+  const list = Array.isArray(obj) ? obj : [obj];
+  for (const it of list) {
+    if (!it || typeof it !== 'object' || !it.id || !it.name) {
+      throw new Error('Mỗi khung cần có ít nhất "id" và "name".');
+    }
+    it.kind = it.kind || 'std';
+    it.dot = it.dot || it.bg || '#ffffff';
+  }
+  return list;
+}
+
+document.getElementById('btn-add-local').onclick = () => {
+  try {
+    const added = parseDraftFrame();
+    if (!added) { addStatusEl.textContent = 'Hãy dán JSON khung trước.'; return; }
+    added.forEach(f => {
+      customFrames = customFrames.filter(x => x.id !== f.id);
+      customFrames.push(f);
+      state.frame = f;
+    });
+    saveLocalCustom(); rebuildFrames(); applyFrameStyle();
+    addStatusEl.textContent = `Đã thêm ${added.length} khung vào máy!`;
+  } catch (e) {
+    addStatusEl.textContent = 'Lỗi JSON: ' + e.message;
+  }
+};
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+document.getElementById('btn-push-gh').onclick = async () => {
+  const token = ghTokenEl.value.trim();
+  const repo = ghRepoEl.value.trim();
+  const path = ghPathEl.value.trim().replace(/^\/+/, '');
+  if (!token || !repo || !path) {
+    addStatusEl.textContent = 'Nhập đủ Token Key, Repo và Path.';
+    return;
+  }
+  storeSet('pb_gh_token', token);
+  storeSet('pb_gh_repo', repo);
+  storeSet('pb_gh_path', path);
+
+  try {
+    const added = parseDraftFrame();
+    if (added) {
+      added.forEach(f => {
+        customFrames = customFrames.filter(x => x.id !== f.id);
+        customFrames.push(f);
+        state.frame = f;
+      });
+      saveLocalCustom(); rebuildFrames(); applyFrameStyle();
+    }
+  } catch (e) {
+    addStatusEl.textContent = 'Lỗi JSON: ' + e.message; return;
+  }
+
+  addStatusEl.textContent = 'Đang đồng bộ lên GitHub...';
+  const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}`;
+  const headers = {
+    'Authorization': `Bearer ${token}`,
+    'Accept': 'application/vnd.github+json',
+    'Content-Type': 'application/json'
+  };
+  try {
+    let sha;
+    const g = await fetch(apiUrl, { headers });
+    if (g.ok) sha = (await g.json()).sha;
+    const body = {
+      message: `Update custom photobooth frames (${DATE_STR})`,
+      content: utf8ToBase64(JSON.stringify(customFrames, null, 2))
+    };
+    if (sha) body.sha = sha;
+    const p = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
+    if (!p.ok) {
+      const errTxt = await p.text();
+      addStatusEl.textContent = `Lỗi GitHub ${p.status}: kiểm tra quyền Contents R/W.`;
+      console.error(errTxt); return;
+    }
+    addStatusEl.textContent = 'Đã lưu lên GitHub! Chờ ~30s để Pages cập nhật.';
+  } catch (e) {
+    addStatusEl.textContent = 'Lỗi mạng/API: ' + e.message;
+  }
+};
+
+// INIT
+loadLocalCustom();
+rebuildFrames();
 applyFrameStyle();
+loadRemoteFrames();
 startCamera();
 </script>
 </body>
