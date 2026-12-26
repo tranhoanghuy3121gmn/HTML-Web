@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GitHub Web CRM</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --border: #30363d;
+    --text: #e6edf3; --muted: #8b949e; --blue: #58a6ff;
+    --green: #3fb950; --amber: #d29922; --red: #f85149;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-width: 680px; margin: 0 auto; padding: 14px;
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+  h1 { font-size: 18px; color: var(--blue); }
+  .top-actions { display: flex; gap: 6px; }
+  button, a.btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 8px 11px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+  }
+  button.primary { background: var(--blue); color: #0d1117; border-color: var(--blue); }
+  button.danger { color: var(--red); border-color: rgba(248,81,73,0.4); }
+  a.open-btn { background: rgba(88,166,255,0.14); color: var(--blue); border-color: rgba(88,166,255,0.35); }
+  button.instant-btn { background: rgba(63,185,80,0.14); color: var(--green); border-color: rgba(63,185,80,0.35); }
+
+  .status-bar {
+    font-size: 12px; color: var(--muted); background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+    margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .search {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-bottom: 12px;
+  }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item-title { font-size: 15px; font-weight: 700; word-break: break-all; }
+  .badge { font-size: 11px; color: var(--green); background: rgba(63,185,80,0.12); padding: 3px 8px; border-radius: 99px; font-family: monospace; }
+  .meta { font-size: 11.5px; color: var(--muted); word-break: break-all; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .actions button, .actions a { font-size: 12px; padding: 6px 10px; }
+
+  /* Modal & Preview */
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+    display: none; align-items: flex-end; justify-content: center; z-index: 99;
+  }
+  .modal.show { display: flex; }
+  .sheet {
+    width: 100%; max-width: 680px; background: var(--bg);
+    border-top: 1px solid var(--border); border-radius: 18px 18px 0 0;
+    padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 92dvh; overflow-y: auto;
+  }
+  label { font-size: 12px; color: var(--muted); font-weight: 600; display: block; margin-bottom: 4px; }
+  input, textarea {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 10px; font-size: 14px;
+  }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 240px; }
+  .footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+  /* Instant Fullscreen Preview */
+  .preview-wrap {
+    position: fixed; inset: 0; background: #000; z-index: 200;
+    display: none; flex-direction: column;
+  }
+  .preview-wrap.show { display: flex; }
+  .preview-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); font-size: 12px;
+  }
+  .preview-wrap iframe { flex: 1; border: none; width: 100%; background: #0d1117; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>⚡ GitHub Web CRM</h1>
+    <div class="top-actions">
+      <button onclick="openConfig()">⚙️ Cấu hình</button>
+      <button class="primary" onclick="openEditor()">+ Tạo Web</button>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <span id="repoInfo">Chưa kết nối GitHub</span>
+    <span id="statusText" style="color:var(--blue)"></span>
+  </div>
+
+  <input class="search" id="search" placeholder="Tìm tên web..." oninput="render()">
+  <div class="list" id="list"></div>
+
+  <!-- Modal Cấu hình GitHub Token -->
+  <div class="modal" id="cfgModal">
+    <div class="sheet">
+      <h2 style="font-size:16px">⚙️ Kết nối GitHub (Lưu cục bộ trên máy bạn)</h2>
+      <div>
+        <label>GitHub Username</label>
+        <input id="cOwner" placeholder="VD: hoanghuy">
+      </div>
+      <div>
+        <label>Tên Repository</label>
+        <input id="cRepo" placeholder="VD: my-web-crm">
+      </div>
+      <div>
+        <label>Personal Access Token (Fine-grained, quyền Contents: Read & Write)</label>
+        <input id="cToken" type="password" placeholder="github_pat_...">
+      </div>
+      <div class="meta">Token chỉ lưu trong bộ nhớ Safari của iPhone này, không bao giờ gửi đi đâu ngoài GitHub API.</div>
+      <div class="footer">
+        <button onclick="closeModal('cfgModal')">Đóng</button>
+        <button class="primary" onclick="saveConfig()">Lưu kết nối</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tạo / Sửa Web -->
+  <div class="modal" id="editModal">
+    <div class="sheet">
+      <h2 id="editTitle" style="font-size:16px">Tạo Web mới</h2>
+      <div>
+        <label>Tên đường dẫn / Slug (không dấu, dùng dấu -)</label>
+        <input id="fSlug" placeholder="VD: csw-guide">
+      </div>
+      <div>
+        <label>HTML Code</label>
+        <textarea id="fHtml" placeholder="<!DOCTYPE html>..."></textarea>
+      </div>
+      <div class="footer">
+        <button onclick="closeModal('editModal')">Hủy</button>
+        <button class="primary" id="saveBtn" onclick="saveWeb()">💾 Lưu lên GitHub</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instant Preview -->
+  <div class="preview-wrap" id="previewWrap">
+    <div class="preview-bar">
+      <span id="previewTitle">Xem nhanh</span>
+      <button class="danger" style="padding:4px 10px" onclick="closePreview()">✕ Đóng</button>
+    </div>
+    <iframe id="previewFrame"></iframe>
+  </div>
+
+<script>
+const FOLDER = "w"; // Thư mục chứa các file web trong repo
+let files = [];
+let editingSha = null;
+
+// Tự nhận diện Username & Repo nếu đang mở từ github.io
+function getAutoRepo() {
+  if (location.hostname.endsWith('.github.io')) {
+    const owner = location.hostname.split('.')[0];
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    return { owner, repo: seg || `${owner}.github.io` };
+  }
+  return { owner: '', repo: '' };
+}
+
+function getCfg() {
+  const auto = getAutoRepo();
+  return {
+    owner: localStorage.getItem('gh_owner') || auto.owner,
+    repo: localStorage.getItem('gh_repo') || auto.repo,
+    token: localStorage.getItem('gh_token') || ''
+  };
+}
+
+// Mã hóa/Giải mã Base64 hỗ trợ chuẩn tiếng Việt UTF-8
+function toBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function fromBase64(b64) {
+  const bin = atob(b64.replace(/\n/g, ''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const cleanSlug = s => s.toLowerCase().trim().replace(/\.html$/,'').replace(/[^a-z0-9-]/g, '');
+const setStatus = msg => document.getElementById('statusText').textContent = msg;
+
+function apiHeaders(token) {
+  const h = { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (token) h['Authorization'] = `Bearer ${token}`;
+  return h;
+}
+
+function openConfig() {
+  const c = getCfg();
+  document.getElementById('cOwner').value = c.owner;
+  document.getElementById('cRepo').value = c.repo;
+  document.getElementById('cToken').value = c.token;
+  document.getElementById('cfgModal').classList.add('show');
+}
+
+function saveConfig() {
+  localStorage.setItem('gh_owner', document.getElementById('cOwner').value.trim());
+  localStorage.setItem('gh_repo', document.getElementById('cRepo').value.trim());
+  localStorage.setItem('gh_token', document.getElementById('cToken').value.trim());
+  closeModal('cfgModal');
+  loadList();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+async function loadList() {
+  const c = getCfg();
+  const info = document.getElementById('repoInfo');
+  if (!c.owner || !c.repo) {
+    info.textContent = "Bấm ⚙️ Cấu hình để kết nối GitHub";
+    return;
+  }
+  info.textContent = `${c.owner}/${c.repo}` + (c.token ? " 🔓" : " (Chưa có Token)");
+  setStatus("Đang tải...");
+  try {
+    const url = `https://api.github.com/repos/${c.owner}/${c.repo}/contents/${FOLDER}?t=${Date.now()}`;
+    const res = await fetch(url, { headers: apiHeaders(c.token) });
+    if (res.status === 404) {
+      files = [];
+      setStatus("Sẵn sàng");
+      render();
+      return;
+    }
+    if (!res.ok) throw new Error(`Lỗi ${res.status}`);
+    const data = await res.json();
+    files = Array.isArray(data) ? data.filter(f => f.name.endsWith('.html')) : [];
+    setStatus(`${files.length} web`);
+    render();
+  } catch (e) {
+    setStatus("Lỗi tải");
+    document.getElementById('list').innerHTML = `<div class="meta" style="padding:20px;text-align:center">Không tải được danh sách (${esc(e.message)}). Kiểm tra lại ⚙️ Cấu hình.</div>`;
+  }
+}
+
+function getLiveUrl(slug) {
+  const c = getCfg();
+  const base = c.repo.toLowerCase() === `${c.owner.toLowerCase()}.github.io`
+    ? `https://${c.owner}.github.io`
+    : `https://${c.owner}.github.io/${c.repo}`;
+  return `${base}/${FOLDER}/${slug}.html`;
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const list = document.getElementById('list');
+  const shown = files.filter(f => f.name.toLowerCase().includes(q));
+  if (!shown.length) {
+    list.innerHTML = `<div class="meta" style="text-align:center;padding:30px">Chưa có web nào. Bấm "+ Tạo Web" để thêm record đầu tiên.</div>`;
+    return;
+  }
+  list.innerHTML = shown.map(f => {
+    const slug = f.name.replace(/\.html$/, '');
+    const liveUrl = getLiveUrl(slug);
+    return `
+      <div class="item">
+        <div class="item-head">
+          <div class="item-title">${esc(slug)}</div>
+          <span class="badge">${(f.size/1024).toFixed(1)} KB</span>
+        </div>
+        <div class="meta">${esc(liveUrl)}</div>
+        <div class="actions">
+          <button class="instant-btn" onclick="instantPreview('${esc(slug)}')">⚡ Xem ngay</button>
+          <a class="btn open-btn" href="${liveUrl}" target="_blank">↗ Link Pages</a>
+          <button onclick="editWeb('${esc(slug)}')">✏️ Sửa</button>
+          <button onclick="copyLink('${liveUrl}')">📋 Copy</button>
+          <button class="danger" onclick="delWeb('${esc(slug)}','${f.sha}')">🗑</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openEditor(slug = '', html = '', sha = null) {
+  const c = getCfg();
+  if (!c.token) { alert("Hãy nhập GitHub Token trong ⚙️ Cấu hình trước!"); openConfig(); return; }
+  editingSha = sha;
+  document.getElementById('editTitle').textContent = sha ? `Sửa: ${slug}` : "Tạo Web mới";
+  document.getElementById('fSlug').value = slug;
+  document.getElementById('fSlug').disabled = !!sha;
+  document.getElementById('fHtml').value = html;
+  document.getElementById('editModal').classList.add('show');
+}
+
+async function fetchFile(slug) {
+  const c = getCfg();
+  const url = `https://api.github.com/repos/${c.owner}/${c.repo}/contents/${FOLDER}/${slug}.html?t=${Date.now()}`;
+  const res = await fetch(url, { headers: apiHeaders(c.token) });
+  if (!res.ok) throw new Error("Không tải được file");
+  const data = await res.json();
+  return { html: fromBase64(data.content), sha: data.sha };
+}
+
+async function editWeb(slug) {
+  setStatus("Đang mở...");
+  try {
+    const f = await fetchFile(slug);
+    setStatus("");
+    openEditor(slug, f.html, f.sha);
+  } catch (e) { alert(e.message); setStatus(""); }
+}
+
+async function instantPreview(slug) {
+  setStatus("Đang mở...");
+  try {
+    const f = await fetchFile(slug);
+    setStatus("");
+    document.getElementById('previewTitle').textContent = `⚡ ${slug}.html`;
+    document.getElementById('previewFrame').srcdoc = f.html;
+    document.getElementById('previewWrap').classList.add('show');
+  } catch (e) { alert(e.message); setStatus(""); }
+}
+
+function closePreview() {
+  document.getElementById('previewWrap').classList.remove('show');
+  document.getElementById('previewFrame').srcdoc = '';
+}
+
+async function saveWeb() {
+  const c = getCfg();
+  const slug = cleanSlug(document.getElementById('fSlug').value);
+  const html = document.getElementById('fHtml').value;
+  if (!slug || !html) return alert("Nhập đủ tên Slug và HTML code!");
+
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true; btn.textContent = "Đang đẩy lên GitHub...";
+
+  try {
+    let sha = editingSha;
+    // Nếu tạo mới mà trùng tên cũ, tự lấy SHA để ghi đè không bị lỗi 422
+    if (!sha) {
+      const check = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${FOLDER}/${slug}.html?t=${Date.now()}`, { headers: apiHeaders(c.token) });
+      if (check.ok) sha = (await check.json()).sha;
+    }
+
+    const body = { message: `CRM update ${slug}.html`, content: toBase64(html) };
+    if (sha) body.sha = sha;
+
+    const res = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${FOLDER}/${slug}.html`, {
+      method: 'PUT',
+      headers: { ...apiHeaders(c.token), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || `Lỗi ${res.status}`);
+    }
+    closeModal('editModal');
+    await loadList();
+  } catch (e) {
+    alert("Lỗi lưu GitHub: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "💾 Lưu lên GitHub";
+  }
+}
+
+async function delWeb(slug, sha) {
+  if (!confirm(`Xóa file "${slug}.html" khỏi GitHub?`)) return;
+  const c = getCfg();
+  if (!c.token) return alert("Cần nhập Token trong ⚙️ Cấu hình!");
+  setStatus("Đang xóa...");
+  const res = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${FOLDER}/${slug}.html`, {
+    method: 'DELETE',
+    headers: { ...apiHeaders(c.token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: `CRM delete ${slug}.html`, sha })
+  });
+  if (!res.ok) alert("Lỗi khi xóa!");
+  loadList();
+}
+
+function copyLink(url) {
+  navigator.clipboard.writeText(url).then(() => alert("Đã copy link: " + url));
+}
+
+loadList();
+</script>
+</body>
+</html>
