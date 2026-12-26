@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#040a12">
+<title>Dynamics 365 CSW & Unified Routing — Kiến trúc thực chiến</title>
+<style>
+  :root{
+    --bg:#030810;
+    --panel:#0a1322;
+    --panel2:#0f1b2e;
+    --line:#1d3149;
+    --line2:#29445f;
+    --text:#dbeafe;
+    --muted:#94a3b8;
+    --teal:#5eead4;
+    --blue:#60a5fa;
+    --amber:#fbbf24;
+    --rose:#fb7185;
+    --violet:#a78bfa;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#02060c;color:var(--text);font-family:var(--font);overflow:hidden}
+  body{display:flex;justify-content:center}
+  #app{
+    position:relative;
+    width:100%;
+    max-width:480px;
+    height:100vh;
+    height:100dvh;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    background:var(--bg);
+    overflow:hidden;
+  }
+
+  /* ---------- TOP PROGRESS ---------- */
+  .topbar{
+    flex:0 0 auto;
+    padding:calc(8px + env(safe-area-inset-top)) 10px 6px;
+    background:rgba(3,8,16,.92);
+    z-index:20;
+  }
+  .progress{display:flex;gap:3px;align-items:center}
+  .seg{
+    position:relative;
+    flex:1;
+    height:5px;
+    border-radius:999px;
+    background:#14243a;
+    overflow:hidden;
+    cursor:pointer;
+  }
+  .seg i{
+    display:block;
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#2dd4bf,#60a5fa);
+    border-radius:inherit;
+    transition:width .08s linear;
+  }
+  .seg.done i{width:100%!important}
+  .seg.active i{background:linear-gradient(90deg,#5eead4,#a78bfa)}
+  .meta{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:5px;
+    font-size:9px;
+    letter-spacing:.08em;
+    color:#64809e;
+    text-transform:uppercase;
+  }
+  .meta b{color:#8fb3d4;font-weight:700}
+
+  /* ---------- STAGE / DIAGRAM ---------- */
+  #stage{
+    position:relative;
+    flex:0 0 34%;
+    min-height:150px;
+    padding:4px 10px 0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse at 18% 15%, rgba(56,189,248,.16), transparent 46%),
+      radial-gradient(ellipse at 85% 75%, rgba(94,234,212,.11), transparent 42%),
+      #07101d;
+    border-bottom:1px solid rgba(45,212,191,.12);
+  }
+  #stage::before{
+    content:"";
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(148,163,184,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,.045) 1px, transparent 1px);
+    background-size:22px 22px;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.9),rgba(0,0,0,.15));
+    pointer-events:none;
+  }
+  #stage::after{
+    content:"";
+    position:absolute;inset:0;
+    background:linear-gradient(180deg,transparent,rgba(94,234,212,.07),transparent);
+    animation:scan 7s linear infinite;
+    pointer-events:none;
+  }
+  @keyframes scan{0%{transform:translateY(-110%)}100%{transform:translateY(110%)}}
+  .diagram-wrap{
+    position:relative;
+    z-index:1;
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  svg.flow{width:100%;height:auto;max-height:158px;overflow:visible;display:block}
+  .edge{stroke:#2b4866;stroke-width:1.4;fill:none;marker-end:url(#arrow)}
+  .edge.hot{stroke:var(--teal);stroke-dasharray:5 5;animation:dash 1.1s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-20}}
+  .node-rect{fill:#0d1a2b;stroke:#27445f;stroke-width:1;rx:10}
+  .node.active .node-rect{
+    fill:#0c2a2a;
+    stroke:var(--teal);
+    stroke-width:1.6;
+    filter:drop-shadow(0 0 7px rgba(94,234,212,.55));
+    animation:nodePulse 2.2s ease-in-out infinite;
+    transform-origin:center;
+  }
+  @keyframes nodePulse{0%,100%{opacity:.95}50%{opacity:.65}}
+  .node text{
+    fill:#b9c9db;
+    font-family:var(--font);
+    font-size:8.4px;
+    font-weight:600;
+    text-anchor:middle;
+    dominant-baseline:middle;
+  }
+  .node.active text{fill:#d6fffa;font-weight:800}
+  .node .dot{fill:#2b4866}
+  .node.active .dot{fill:var(--teal)}
+  .diagram-caption{
+    position:absolute;
+    left:14px;right:14px;bottom:4px;
+    z-index:2;
+    font-size:8.5px;
+    line-height:1.35;
+    color:#6f8eac;
+    text-align:center;
+    letter-spacing:.01em;
+  }
+
+  /* ---------- BOTTOM SHEET ---------- */
+  .sheet{
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    background:linear-gradient(180deg,#0a1322 0%,#07101d 100%);
+    border-radius:18px 18px 0 0;
+    box-shadow:0 -12px 40px rgba(0,0,0,.5);
+    position:relative;
+    z-index:5;
+  }
+  .sheet-head{
+    flex:0 0 auto;
+    padding:12px 14px 4px;
+  }
+  .eyebrow{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-bottom:4px;
+  }
+  .chapter-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:2px 7px;
+    border:1px solid rgba(94,234,212,.25);
+    border-radius:999px;
+    background:rgba(94,234,212,.07);
+    color:#8ff5e6;
+    font-size:8.5px;
+    font-weight:800;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .chapter-badge .num{
+    display:inline-flex;
+    width:16px;height:16px;
+    align-items:center;justify-content:center;
+    border-radius:50%;
+    background:rgba(94,234,212,.18);
+    color:#d6fffa;
+    font-size:8px;
+  }
+  h1{
+    margin:0;
+    font-size:17px;
+    line-height:1.24;
+    letter-spacing:-.015em;
+    color:#f1f7ff;
+    font-weight:800;
+  }
+  .subtitle{
+    margin:4px 0 0;
+    font-size:10.5px;
+    line-height:1.45;
+    color:#7f9ab5;
+  }
+
+  .tabs{
+    flex:0 0 auto;
+    display:flex;
+    gap:6px;
+    padding:8px 14px 8px;
+    border-bottom:1px solid rgba(29,49,73,.65);
+  }
+  .tab{
+    flex:1;
+    height:32px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:#0a1525;
+    color:#7e99b4;
+    font-family:var(--font);
+    font-size:9.5px;
+    font-weight:800;
+    letter-spacing:.02em;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    transition:all .16s ease;
+  }
+  .tab.active{
+    background:rgba(94,234,212,.10);
+    border-color:rgba(94,234,212,.5);
+    color:#d6fffa;
+    box-shadow:inset 0 0 18px rgba(94,234,212,.05);
+  }
+  .tab:active{transform:scale(.97)}
+
+  .content{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    padding:10px 14px 18px;
+    scrollbar-width:thin;
+    scrollbar-color:#28445f transparent;
+  }
+  .content::-webkit-scrollbar{width:3px}
+  .content::-webkit-scrollbar-thumb{background:#28445f;border-radius:3px}
+
+  .card{
+    background:linear-gradient(180deg,#0f1b2e,#0c1727);
+    border:1px solid #1b3047;
+    border-radius:14px;
+    padding:10px 12px;
+    margin-bottom:9px;
+    animation:fadeUp .28s ease both;
+  }
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .card h3{
+    margin:0 0 5px;
+    font-size:11.5px;
+    line-height:1.35;
+    color:#93c5fd;
+    font-weight:800;
+    letter-spacing:.005em;
+  }
+  .card p{
+    margin:0;
+    font-size:10.8px;
+    line-height:1.62;
+    color:#c3d2e3;
+  }
+  .card p + p{margin-top:5px}
+  .card ul{
+    margin:5px 0 0;
+    padding-left:15px;
+  }
+  .card li{
+    font-size:10.6px;
+    line-height:1.62;
+    color:#c3d2e3;
+    margin-bottom:3px;
+  }
+  .card li:last-child{margin-bottom:0}
+  .card strong{color:#e9f4ff}
+  .card em{color:#8ff5e6;font-style:normal}
+  .card code, .code{
+    font-family:var(--mono);
+    font-size:9.5px;
+    color:#a7f3d0;
+    background:#06101c;
+    border:1px solid #18324a;
+    border-radius:6px;
+    padding:1px 4px;
+  }
+  .code{
+    display:block;
+    padding:8px 9px;
+    margin:6px 0 0;
+    white-space:pre-wrap;
+    line-height:1.5;
+    overflow-x:auto;
+  }
+  .card.warn{
+    border-left:3px solid var(--amber);
+    background:linear-gradient(180deg,rgba(251,191,36,.06),rgba(12,23,39,.95));
+  }
+  .card.warn h3{color:#fcd34d}
+  .card.usecase{
+    border-left:3px solid var(--blue);
+    background:linear-gradient(180deg,rgba(96,165,250,.07),rgba(12,23,39,.95));
+  }
+  .card.usecase h3{color:#93c5fd}
+  .card.diag{
+    border-left:3px solid var(--violet);
+    background:linear-gradient(180deg,rgba(167,139,250,.07),rgba(12,23,39,.95));
+  }
+  .card.diag h3{color:#c4b5fd}
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:2px 7px;
+    border-radius:999px;
+    font-size:8.5px;
+    font-weight:800;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    margin-bottom:5px;
+  }
+  .badge.warn{background:rgba(251,191,36,.13);color:#fcd34d;border:1px solid rgba(251,191,36,.2)}
+  .badge.usecase{background:rgba(96,165,250,.13);color:#93c5fd;border:1px solid rgba(96,165,250,.2)}
+  .badge.diag{background:rgba(167,139,250,.13);color:#c4b5fd;border:1px solid rgba(167,139,250,.2)}
+  .fact{
+    margin-top:6px;
+    padding:7px 9px;
+    border-radius:9px;
+    background:rgba(94,234,212,.06);
+    border:1px solid rgba(94,234,212,.14);
+    font-size:10.2px;
+    line-height:1.55;
+    color:#b6f5ea;
+  }
+  .fact strong{color:#eafffb}
+  .source{
+    margin-top:7px;
+    padding-top:5px;
+    border-top:1px dashed rgba(41,68,95,.7);
+    font-size:8.5px;
+    color:#5e7b96;
+    line-height:1.4;
+  }
+  .empty{
+    padding:18px 12px;
+    text-align:center;
+    font-size:10.5px;
+    color:#65819c;
+  }
+
+  /* ---------- CONTROLS ---------- */
+  .controls{
+    flex:0 0 auto;
+    display:flex;
+    gap:8px;
+    padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+    background:#060e19;
+    border-top:1px solid rgba(29,49,73,.8);
+  }
+  .ctl{
+    height:44px;
+    border-radius:13px;
+    border:1px solid #1f3850;
+    background:linear-gradient(180deg,#0e1c2d,#0a1524);
+    color:#b8cde2;
+    font-family:var(--font);
+    font-size:16px;
+    font-weight:800;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:all .15s ease;
+    user-select:none;
+  }
+  .ctl:active{transform:scale(.96);background:#12243a}
+  .ctl:disabled{opacity:.28;cursor:not-allowed}
+  #prev,#next{flex:0 0 54px}
+  #play{
+    flex:1;
+    font-size:11px;
+    letter-spacing:.02em;
+    gap:7px;
+    background:linear-gradient(180deg,rgba(94,234,212,.13),rgba(96,165,250,.08));
+    border-color:rgba(94,234,212,.34);
+    color:#d6fffa;
+  }
+  #play .icon{font-size:13px}
+  #play.playing{background:linear-gradient(180deg,rgba(251,191,36,.12),rgba(251,191,36,.04));border-color:rgba(251,191,36,.3);color:#fde68a}
+
+  /* ---------- SMALL SCREEN ---------- */
+  @media (max-height:700px){
+    #stage{flex-basis:31%;min-height:130px}
+    h1{font-size:15.5px}
+    .subtitle{font-size:10px}
+    .card{padding:8px 10px}
+    .card p,.card li{font-size:10.2px}
+    .tabs{padding-top:6px;padding-bottom:6px}
+    .tab{height:29px;font-size:9px}
+  }
+  @media (max-width:360px){
+    #stage{flex-basis:30%}
+    .card p,.card li{font-size:9.8px}
+    .node text{font-size:7.6px}
+  }
+</style>
+</head>
+<body>
+<div id="app" aria-label="Ứng dụng học kiến trúc Dynamics 365 Customer Service Workspace và Unified Routing">
+
+  <header class="topbar">
+    <div class="progress" id="progress" aria-label="Tiến độ chương"></div>
+    <div class="meta">
+      <span><b id="chapterNum">01</b> / 12</span>
+      <span id="stageLabel">NỀN TẢNG</span>
+    </div>
+  </header>
+
+  <main id="stage">
+    <div class="diagram-wrap" id="diagramWrap"></div>
+    <div class="diagram-caption" id="diagramCaption"></div>
+  </main>
+
+  <section class="sheet">
+    <div class="sheet-head">
+      <div class="eyebrow">
+        <span class="chapter-badge" id="chapterBadge"><span class="num" id="badgeNum">01</span><span id="badgeText">NỀN TẢNG</span></span>
+      </div>
+      <h1 id="title">—</h1>
+      <p class="subtitle" id="subtitle">—</p>
+    </div>
+
+    <div class="tabs" id="tabs" role="tablist" aria-label="Nội dung chương">
+      <button class="tab active" data-tab="explain" role="tab" aria-selected="true">⚙️ Cơ chế</button>
+      <button class="tab" data-tab="misconceptions" role="tab" aria-selected="false">⚠️ Hiểu lầm</button>
+      <button class="tab" data-tab="useCases" role="tab" aria-selected="false">🛠️ Use case</button>
+    </div>
+
+    <div class="content" id="content" role="tabpanel"></div>
+  </section>
+
+  <footer class="controls">
+    <button class="ctl" id="prev" aria-label="Chương trước">‹</button>
+    <button class="ctl" id="play" aria-label="Phát hoặc tạm dừng tự động chuyển chương">
+      <span class="icon" id="playIcon">▶</span><span id="playText">Tự động</span>
+    </button>
+    <button class="ctl" id="next" aria-label="Chương sau">›</button>
+  </footer>
+
+</div>
+
+<script>
+/* ============================================================
+   HELPERS
+============================================================ */
+const badge = (text, kind = "") =>
+  `<span class="badge ${kind}">${text}</span>`;
+
+const card = (title, body, kind = "") =>
+  `<div class="card ${kind}"><h3>${title}</h3>${body}</div>`;
+
+const warnInline = (title, body, fact) =>
+  card(
+    title,
+    `${badge("⚠️ Hiểu lầm thường gặp", "warn")}<p>${body}</p><div class="fact"><strong>Sự thật:</strong> ${fact}</div>`,
+    "warn"
+  );
+
+const source = (text) =>
+  `<div class="source">Nguồn: Microsoft Learn · ${text}</div>`;
+
+/* ============================================================
+   DIAGRAM RENDERER (inline SVG, no dependencies)
+============================================================ */
+function renderDiagram(spec) {
+  const nodes = spec.nodes || [];
+  const edges = spec.edges || [];
+  const active = spec.active || [];
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+  let edgeSvg = "";
+  edges.forEach(e => {
+    const a = byId[e.from];
+    const b = byId[e.to];
+    if (!a || !b) return;
+
+    const ax = a.x + a.w;
+    const ay = a.y + a.h / 2;
+    const bx = b.x;
+    const by = b.y + b.h / 2;
+
+    let d;
+    if (Math.abs(by - ay) < 4) {
+      d = `M${ax} ${ay} L${bx} ${by}`;
+    } else {
+      const midX = (ax + bx) / 2;
+      d = `M${ax} ${ay} C${midX} ${ay}, ${midX} ${by}, ${bx} ${by}`;
+    }
+
+    const hot = active.includes(e.from) && active.includes(e.to);
+    edgeSvg += `<path d="${d}" class="edge ${hot ? "hot" : ""}" marker-end="url(#arrow)"/>`;
+  });
+
+  let nodeSvg = "";
+  nodes.forEach(n => {
+    const isActive = active.includes(n.id);
+    const lines = String(n.label).split("|");
+    let text = "";
+
+    if (lines.length === 1) {
+      text = `<text x="${n.x + n.w / 2}" y="${n.y + n.h / 2 + 2.5}">${lines[0]}</text>`;
+    } else {
+      const startY = n.y + n.h / 2 - ((lines.length - 1) * 4.5);
+      text = lines.map((line, i) =>
+        `<text x="${n.x + n.w / 2}" y="${startY + i * 10}">${line}</text>`
+      ).join("");
+    }
+
+    nodeSvg += `
+      <g class="node ${isActive ? "active" : ""}">
+        <rect class="node-rect" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10"/>
+        <circle class="dot" cx="${n.x + 8}" cy="${n.y + 8}" r="2"/>
+        ${text}
+      </g>`;
+  });
+
+  return `
+    <svg class="flow" viewBox="0 0 420 190" role="img" aria-label="Sơ đồ luồng xử lý work item">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5"
+                markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#3d5f7f"/>
+        </marker>
+      </defs>
+      ${edgeSvg}
+      ${nodeSvg}
+    </svg>`;
+}
+
+/* ============================================================
+   CHAPTERS
+============================================================ */
+const chapters = [
+
+/* ================= 01 ================= */
+{
+  badge: "NỀN TẢNG",
+  title: "Một cuộc hội thoại đi qua những đâu?",
+  subtitle: "Trước khi bàn Workstream, Queue hay Capacity: hãy nhìn toàn bộ đường đi của một work item.",
+  diagram: {
+    nodes: [
+      { id: "cust", label: "Khách hàng|Chat / Call / Case", x: 8, y: 77, w: 96, h: 38 },
+      { id: "chan", label: "Kênh|Channel hoặc Record", x: 112, y: 77, w: 96, h: 38 },
+      { id: "ws", label: "Workstream|Container xử lý", x: 216, y: 77, w: 96, h: 38 },
+      { id: "queue", label: "Queue|Hàng chờ", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "cust", to: "chan" },
+      { from: "chan", to: "ws" },
+      { from: "ws", to: "queue" }
+    ],
+    active: ["ws"],
+    caption: "Workstream làm giàu dữ liệu → Route-to-Queue chọn hàng chờ → Assignment mới quyết định ai làm."
+  },
+  explain: [
+    card("Work item không chỉ là chat",
+      `<p>Chat, voice, SMS, email, case, activity… tất cả đều là <strong>work item</strong>. Unified Routing không cần biết item đến từ đâu; nó chỉ cần biết: item này phải được <em>phân loại</em>, <em>xếp hàng</em> và <em>giao cho đúng người</em>.</p>`,
+      ""),
+    card("Bốn chặng nhìn thấy trong diagnostics",
+      `<p><strong>Intake → Classification → Route-to-Queue → Assignment</strong>. Không phải chặng nào cũng chạy cho mọi loại item: <em>Intake chỉ áp dụng cho record routing</em>; Live Chat đi thẳng vào workstream. Voice và record có cấu hình operating hours / overflow riêng.</p>`,
+      ""),
+    card("Hai nửa của Unified Routing",
+      `<p><strong>Classification</strong> làm giàu dữ liệu: skills, sentiment, effort, context variables. <strong>Assignment</strong> quyết định ai làm. <strong>Route-to-Queue</strong> là cầu nối: dùng dữ liệu đã phân loại để chọn queue.</p>`,
+      ""),
+    card("Queue không phải là đích cuối",
+      `<p>Queue chỉ là nơi chờ. Một item vào queue vẫn có thể nằm ở trạng thái <em>Waiting</em> nếu không có agent thỏa <strong>presence</strong>, <strong>capacity</strong>, <strong>skills</strong>, hoặc nếu exact match không tìm được ai. Queue không tự động “giao việc”.</p>`,
+      ""),
+    warnInline("“Cứ đẩy vào queue là hệ thống tự assign.”",
+      "Queue chỉ giữ item. Assignment là một chu kỳ lặp: hệ thống tìm agent eligible; nếu không có, item quay lại queue và chờ chu kỳ sau.",
+      "Diagnostics ghi rõ lý do chưa assign: thiếu skill, thiếu capacity, presence không khớp, hoặc wrap-up đang giữ capacity.")
+  ],
+  misconceptions: [
+    {
+      title: "Queue = nơi xử lý",
+      body: "Nhiều người nghĩ queue là “hàng đợi của agent”. Thực tế queue là hàng đợi của <strong>work item</strong>; agent không thuộc queue theo nghĩa vật lý, mà được cấp quyền và cấu hình để nhận work từ queue.",
+      fact: "Queue chứa work item; Assignment mới là bước chọn agent. Một queue có thể có nhiều agent, một agent có thể subscribed nhiều queue."
+    }
+  ],
+  useCases: [
+    {
+      title: "Một Live Chat đơn giản",
+      body: `<p>Khách mở chat → channel binding đưa conversation vào <strong>Messaging Workstream</strong>. Workstream chạy classification (ví dụ gắn skill “Billing”) → route-to-queue chọn <strong>Billing Queue</strong> → assignment chọn agent có skill Billing, presence Available, còn capacity.</p><p>Nếu agent đó đang wrap-up hoặc capacity đã đầy, item vẫn ở Billing Queue; diagnostics sẽ ghi “capacity not available” hoặc “presence mismatch”.</p>`,
+      fact: "Chat không đi qua Intake Rules. Nó đi thẳng vào workstream đã bind với channel."
+    }
+  ]
+},
+
+/* ================= 02 ================= */
+{
+  badge: "ENTRY POINT",
+  title: "Channel-bound Workstreams vs Record Routing + Intake Rules",
+  subtitle: "Một bên là kênh hội thoại đi thẳng vào workstream. Một bên là record phải qua Intake Rules trước.",
+  diagram: {
+    nodes: [
+      { id: "chat", label: "Live Chat|Voice / SMS", x: 8, y: 32, w: 108, h: 38 },
+      { id: "msgws", label: "Messaging /|Voice Workstream", x: 150, y: 32, w: 108, h: 38 },
+      { id: "q1", label: "Queue|(kênh)", x: 296, y: 32, w: 108, h: 38 },
+      { id: "case", label: "Case / Email|Record", x: 8, y: 116, w: 108, h: 38 },
+      { id: "intake", label: "Intake Rules|Cổng đầu tiên", x: 150, y: 116, w: 108, h: 38 },
+      { id: "recws", label: "Record|Workstream", x: 296, y: 116, w: 108, h: 38 }
+    ],
+    edges: [
+      { from: "chat", to: "msgws" },
+      { from: "msgws", to: "q1" },
+      { from: "case", to: "intake" },
+      { from: "intake", to: "recws" }
+    ],
+    active: ["intake"],
+    caption: "Live Chat/Voice: channel bind trực tiếp. Case/Email: Intake Rules chọn workstream trước khi vào routing."
+  },
+  explain: [
+    card("Kênh hội thoại: bind trực tiếp",
+      `<p>Live Chat, Voice, SMS, social messaging, Teams… được gắn với một <strong>workstream</strong> đúng loại. Khi conversation được tạo, nó <em>đi thẳng</em> vào workstream đó. Không có bước Intake Rules cho các kênh này.</p><p>Một workstream có thể phục vụ nhiều channel instance cùng loại: 3 chat widget có thể dùng chung một Messaging Workstream.</p>`,
+      ""),
+    card("Record: Intake Rules là cửa ngõ",
+      `<p>Case, email, activity… là record. Trước khi unified routing xử lý, <strong>Intake Rules</strong> quyết định record thuộc workstream nào (hoặc basic routing ruleset nào).</p><p>Sau khi bật unified routing, một basic routing rule đang active <em>không route record</em> cho đến khi bạn cấu hình intake rule mapping.</p>`,
+      ""),
+    card("Live Chat KHÔNG đi qua Intake Rules",
+      `<p>Đây là điểm dễ cấu hình sai nhất. Nếu bạn đang tìm cách “route chat theo Intake Rules”, bạn đang đi sai cửa. Chat được kiểm soát bởi <strong>channel binding → workstream → classification → route-to-queue</strong>.</p>`,
+      ""),
+    card("Ngữ cảnh được thu thập rất sớm",
+      `<p>Channel hoặc record intake có thể mang sẵn: engagement channel, địa chỉ/số gọi, định danh khách hàng, câu trả lời pre-chat survey, nội dung tin nhắn, record khách hàng/case liên quan, ngôn ngữ, priority, topic.</p><p>Những dữ liệu này là đầu vào cho classification và assignment.</p>`,
+      ""),
+    warnInline("“Intake Rules áp dụng cho Live Chat.”",
+      "Intake Rules là cơ chế của <strong>record routing</strong>. Live Chat/Voice được bind trực tiếp vào workstream; không có intake rule nào chen vào giữa.",
+      "Nếu chat vào sai workstream, kiểm tra channel binding và workstream type, không phải Intake Rules.")
+  ],
+  misconceptions: [
+    {
+      title: "Intake Rules dùng để route chat",
+      body: "Intake Rules chỉ dành cho record (case, email, activity). Chat/Voice không đi qua bước này. Cấu hình intake rule cho chat sẽ không có tác dụng vì conversation không được xếp loại là record.",
+      fact: "Record routing: Intake Rules → Workstream. Channel-bound routing: Channel → Workstream. Hai entry point khác nhau."
+    }
+  ],
+  useCases: [
+    {
+      title: "Email case có hợp đồng hỗ trợ",
+      body: `<p>Một email tạo case với <code>Origin = Email</code>. Intake Rule 1: “Khách có hợp đồng hỗ trợ” → <strong>Contract Record Workstream</strong>. Intake Rule 2: còn lại → <strong>Standard Case Workstream</strong>.</p><p>Nếu không có intake rule nào match, record không được unified routing xử lý theo luồng mong muốn; kiểm tra intake rule ordering và mapping.</p>`,
+      fact: "Intake Rules quyết định workstream nào nhận record. Sau đó workstream mới chạy classification, route-to-queue và assignment."
+    }
+  ]
+},
+
+/* ================= 03 ================= */
+{
+  badge: "CONTAINER",
+  title: "Workstream vs Queue vs Fallback Queue",
+  subtitle: "Workstream là bộ não cấu hình. Queue là hàng chờ. Fallback queue là lưới an toàn.",
+  diagram: {
+    nodes: [
+      { id: "ws", label: "Workstream|Container", x: 8, y: 77, w: 108, h: 38 },
+      { id: "qa", label: "Queue A|Priority 1", x: 158, y: 32, w: 108, h: 38 },
+      { id: "qb", label: "Queue B|Priority 2", x: 158, y: 116, w: 108, h: 38 },
+      { id: "fb", label: "Fallback|Queue", x: 300, y: 77, w: 108, h: 38 }
+    ],
+    edges: [
+      { from: "ws", to: "qa" },
+      { from: "ws", to: "qb" },
+      { from: "ws", to: "fb" }
+    ],
+    active: ["ws"],
+    caption: "Workstream giữ rules, capacity, presence, fallback. Queue giữ item và assignment policy."
+  },
+  explain: [
+    card("Workstream là container",
+      `<p>Workstream gom: channel hoặc record type, classification rulesets, route-to-queue ruleset, work distribution (capacity, allowed presence, skill matching), fallback queue, và các thiết lập chia việc.</p><p><strong>Work distribution mode</strong> (Push/Pick) được chọn khi tạo và <em>không thể đổi sau đó</em>.</p>`,
+      ""),
+    card("Queue là hàng chờ + chính sách assignment",
+      `<p>Queue xác định item chờ ở đâu, <strong>queue priority</strong>, <strong>assignment method</strong>, và <strong>overflow handling</strong>. Queue type phải khớp với workstream/channel (messaging, voice, record).</p><p>Queue không chứa “agent”; nó chứa work item. Agent được cấu hình để nhận việc từ queue.</p>`,
+      ""),
+    card("Fallback Queue là lưới an toàn",
+      `<p>Mỗi workstream có một <strong>fallback queue</strong> (có thể tạo mới hoặc chọn queue có sẵn). Work item vào fallback khi: không có route-to-queue rule nào match, hoặc classification gặp lỗi.</p><p>Điều quan trọng: overflow settings của fallback queue bị <em>bỏ qua</em>; item được gán vào fallback queue.</p>`,
+      ""),
+    card("Quan hệ Workstream → Queue",
+      `<p>Một workstream có <strong>một</strong> route-to-queue ruleset. Một rule có thể trỏ đến một queue, hoặc nhiều queue theo tỷ lệ phần trăm (tối đa 5 queue, tổng 100%).</p><p>Nhiều queue có thể cùng priority; khi đó hệ thống dùng FIFO hoặc thứ tự alphabet nếu queue có custom prioritization.</p>`,
+      ""),
+    warnInline("“Workstream và Queue là một.”",
+      "Workstream là nơi <strong>định nghĩa cách xử lý</strong>. Queue là nơi <strong>item chờ và được assignment</strong>. Một workstream có thể đổ vào nhiều queue; một queue có thể nhận item từ nhiều workstream nếu cấu hình phù hợp.",
+      "Workstream không phải queue. Sửa routing rule ở workstream; sửa assignment/overflow ở queue.")
+  ],
+  misconceptions: [
+    {
+      title: "Workstream = Queue",
+      body: "Đây là cách hiểu phổ biến nhất khi mới làm omnichannel. Workstream là container cấu hình; queue là hàng đợi runtime. Bạn có thể có 1 workstream và 5 queue, hoặc nhiều workstream cùng đổ về 1 queue chuyên biệt.",
+      fact: "Workstream = cách xử lý. Queue = nơi chờ + chính sách giao việc. Fallback queue = lưới an toàn của workstream."
+    }
+  ],
+  useCases: [
+    {
+      title: "Ba chat widget, một workstream",
+      body: `<p>Contoso có 3 chat widget: website, app, và landing page. Cả ba được bind vào cùng một <strong>Messaging Workstream</strong> để thừa hưởng chung classification, capacity profile và allowed presence.</p><p>Route-to-queue tách ra 3 queue theo sản phẩm: <strong>Chat-Cafe</strong>, <strong>Chat-Retail</strong>, <strong>Chat-Enterprise</strong>. Nếu không rule nào match, item vào fallback queue chung.</p>`,
+      fact: "Nhiều channel cùng loại có thể dùng chung workstream; queue vẫn tách theo nghiệp vụ."
+    }
+  ]
+},
+
+/* ================= 04 ================= */
+{
+  badge: "STAGE 1",
+  title: "Work Classification: làm giàu dữ liệu trước khi route",
+  subtitle: "Classification không chọn queue. Nó gắn tag, skill, sentiment, effort và context để các bước sau quyết định.",
+  diagram: {
+    nodes: [
+      { id: "rs1", label: "Ruleset 1|Logical", x: 8, y: 77, w: 92, h: 38 },
+      { id: "rs2", label: "Ruleset 2|Logical", x: 112, y: 77, w: 92, h: 38 },
+      { id: "ml", label: "ML Models|Skill / Sentiment|Effort", x: 216, y: 77, w: 92, h: 38 },
+      { id: "tags", label: "Tags / Skills|Context", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "rs1", to: "rs2" },
+      { from: "rs2", to: "ml" },
+      { from: "ml", to: "tags" }
+    ],
+    active: ["ml"],
+    caption: "Tất cả ruleset classification đều chạy; mỗi ruleset là decision list có thứ tự, nối output vào item."
+  },
+  explain: [
+    card("Classification thêm dữ liệu, không chọn queue",
+      `<p>Mục tiêu của classification là làm cho work item “trả lời được” các câu hỏi: cần skill gì, khách quan trọng không, sentiment ra sao, effort bao nhiêu, ngôn ngữ nào, có context variable nào.</p><p>Queue được chọn ở stage sau bởi <strong>Route-to-Queue</strong>.</p>`,
+      ""),
+    card("Ruleset và rule: hai cấp độ",
+      `<p>Một workstream có thể có tối đa <strong>10 classification rulesets</strong>. Mỗi ruleset là một <em>ordered decision list</em>. Work item chạy <strong>tất cả rulesets</strong>, nhưng không chạy tất cả rule items bên trong một ruleset.</p><p>Thứ tự ruleset và thứ tự rule bên trong đều quan trọng.</p>`,
+      ""),
+    card("Logical rules vs Machine Learning models",
+      `<ul><li><strong>Logical</strong>: dùng capacity profiles, skills, attributes của record, related entities.</li><li><strong>ML models</strong>: Skill identification, Sentiment prediction, Effort estimation.</li></ul><p>ML phù hợp khi dữ liệu đầu vào là văn bản hội thoại hoặc tín hiệu không cấu trúc; logical phù hợp khi bạn cần kiểm soát chính xác.</p>`,
+      ""),
+    card("Context Variables: từ pre-chat đến Copilot Studio",
+      `<p>Điều kiện classification có thể tham chiếu <strong>Context Variable</strong>, <strong>Live Chat context</strong>, Account/Contact/Case, và kết quả effort prediction. Ví dụ: pre-chat survey trả về <code>CustomerTier = VIP</code>; Copilot Studio truyền <code>va_Topic</code> khi escalate.</p><p>Tên context variable là <em>case-sensitive</em>.</p>`,
+      ""),
+    card("Output của classification",
+      `<p>Một rule khi match có thể: gắn skill + proficiency, gắn capacity profile, cập nhật field trên record, set context variable, hoặc tạo tag cho các bước sau. Đây là “nguyên liệu” cho route-to-queue và assignment.</p>`,
+      ""),
+    warnInline("“Classification chọn queue.”",
+      "Classification chỉ tạo dữ liệu. Nó không biết queue nào tồn tại. Queue do <strong>Route-to-Queue</strong> chọn, dựa trên dữ liệu classification tạo ra.",
+      "Nếu queue sai, kiểm tra cả classification output và route-to-queue conditions — đừng chỉ nhìn classification.")
+  ],
+  misconceptions: [
+    {
+      title: "Classification và Route-to-Queue là một bước",
+      body: "Classification chạy trước, làm giàu item. Route-to-Queue chạy sau, đọc dữ liệu đã làm giàu để chọn queue. Gộp hai bước này sẽ khiến bạn debug sai chỗ.",
+      fact: "Classification = tạo dữ liệu. Route-to-Queue = chọn queue. Assignment = chọn agent."
+    }
+  ],
+  useCases: [
+    {
+      title: "Bot escalate với context variables",
+      body: `<p>Copilot Studio agent hỏi khách: “Bạn cần hỗ trợ về <code>Return</code> hay <code>Billing</code>?” Khi escalate, agent gửi kèm <code>va_Topic</code>, <code>StoreLocation</code>, và lịch sử hội thoại.</p><p>Classification ruleset đọc <code>va_Topic = Billing</code> → gắn skill <strong>Billing</strong> proficiency 3; ruleset sentiment đọc lịch sử → tag <strong>Negative</strong>; ruleset logical đọc <code>StoreLocation</code> → gắn skill <strong>Region</strong>.</p>`,
+      fact: "Context variables là cầu nối giữa bot và unified routing. Nếu tên biến sai, rule sẽ không match."
+    }
+  ]
+},
+
+/* ================= 05 ================= */
+{
+  badge: "STAGE 2",
+  title: "Route-to-Queue: chọn queue, xử lý overflow trước khi xếp hàng",
+  subtitle: "Một ruleset duy nhất cho mỗi workstream. Điểm mấu chốt là rule-hit policy và fallback queue.",
+  diagram: {
+    nodes: [
+      { id: "cls", label: "Classification|Output", x: 8, y: 77, w: 92, h: 38 },
+      { id: "r2q", label: "R2Q Ruleset|Match all / First", x: 112, y: 77, w: 92, h: 38 },
+      { id: "q", label: "Queue|đích", x: 216, y: 77, w: 92, h: 38 },
+      { id: "fb", label: "Fallback|Queue", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "cls", to: "r2q" },
+      { from: "r2q", to: "q" },
+      { from: "r2q", to: "fb" }
+    ],
+    active: ["r2q"],
+    caption: "R2Q chạy sau classification. Nếu không rule nào match → fallback queue; overflow của fallback bị bỏ qua."
+  },
+  explain: [
+    card("Một ruleset R2Q cho mỗi workstream",
+      `<p>Rule có dạng: <strong>Nếu điều kiện đúng → route đến queue X</strong>. Mỗi workstream chỉ có <em>một</em> route-to-queue ruleset. Rule có thể dùng dữ liệu record và output của classification.</p><p>Bạn có thể cấu hình percentage-based routing: một rule phân bổ item vào tối đa 5 queue; tổng tỷ lệ phải bằng 100%.</p>`,
+      ""),
+    card("Rule-hit policy: Match all vs First match",
+      `<ul><li><strong>Match all (mặc định)</strong>: hệ thống đánh giá tất cả rules và overflow. Nếu nhiều rule match và không queue nào overflow, nó chọn queue của <em>rule đầu tiên</em> trong danh sách.</li><li><strong>First match</strong>: dừng ngay khi tìm thấy rule match đầu tiên, bất kể trạng thái overflow của queue.</li></ul><p>Đây là lý do có người nói “R2Q dừng ở rule đầu tiên” — chỉ đúng khi policy là First match.</p>`,
+      ""),
+    card("Fallback queue: khi không có đường đi",
+      `<p>Nếu chưa định nghĩa rule nào, hoặc không rule nào match, item vào <strong>fallback queue</strong> của workstream. Overflow settings của fallback queue bị bỏ qua; item được gán thẳng vào đó.</p><p>Đây là lý do diagnostics có message: “Valid route to queue rules are missing in workstream. Routed to fallback queue.”</p>`,
+      ""),
+    card("Prequeue overflow: kiểm tra trước khi vào queue",
+      `<p>Ngay sau khi R2Q chọn queue, trước khi item vào queue, hệ thống kiểm tra overflow. Nếu nhiều queue match, nó chọn queue <em>đầu tiên chưa overflow</em>. Nếu tất cả overflow: chọn queue đang operational và trigger action; nếu không queue nào operational, chọn queue sẽ operational sớm nhất.</p><p>Kiểm tra prequeue chỉ chạy <strong>một lần</strong> cho mỗi item.</p>`,
+      ""),
+    warnInline("“Route-to-Queue luôn dừng ở rule đầu tiên.”",
+      "Chỉ đúng với policy <strong>First match</strong>. Mặc định là <strong>Match all</strong>: tất cả rule được đánh giá, sau đó chọn queue của rule đầu tiên nếu không overflow.",
+      "Luôn kiểm tra Rule hit policy trong diagnostics trước khi kết luận rule ordering sai.")
+  ],
+  misconceptions: [
+    {
+      title: "R2Q chạy trước classification",
+      body: "Route-to-Queue cần dữ liệu classification (skills, sentiment, context variables). Vì vậy nó chạy sau classification. Nếu R2Q không match, hãy xem classification có tạo đúng output hay không.",
+      fact: "Thứ tự: Classification → Route-to-Queue → Prequeue overflow → Queue."
+    },
+    {
+      title: "Mọi queue match đều được xếp hàng",
+      body: "Không. Với Match all, hệ thống vẫn chọn một queue cuối cùng (queue của rule đầu tiên nếu không overflow). Nó không xếp item vào tất cả queue match.",
+      fact: "Một item chỉ vào một queue tại một thời điểm; percentage routing cũng chọn một queue theo tỷ lệ."
+    }
+  ],
+  useCases: [
+    {
+      title: "VIP queue + overflow sau 2 phút",
+      body: `<p>Classification gắn <code>CustomerTier = VIP</code>. R2Q rule 1: nếu VIP → <strong>VIP Queue</strong>. Rule 2: còn lại → <strong>Standard Queue</strong>. Policy Match all.</p><p>VIP Queue có in-queue overflow “Waiting time exceeds 2 minutes” → transfer sang <strong>Senior Queue</strong>. Nếu VIP Queue đang ngoài operating hours, prequeue overflow có thể chuyển ngay sang Senior Queue trước khi khách phải chờ.</p>`,
+      fact: "Rule-specific overflow cho phép VIP có ngưỡng overflow khác với queue mặc định."
+    }
+  ]
+},
+
+/* ================= 06 ================= */
+{
+  badge: "STAGE 3A",
+  title: "Prioritization: queue priority, FIFO và prioritization rulesets",
+  subtitle: "Queue không chỉ FIFO. Có hai lớp: thứ tự giữa các queue và thứ tự item bên trong một queue.",
+  diagram: {
+    nodes: [
+      { id: "p1", label: "Queue P1|VIP", x: 8, y: 32, w: 100, h: 38 },
+      { id: "p2", label: "Queue P2|Standard", x: 8, y: 116, w: 100, h: 38 },
+      { id: "prio", label: "Prioritization|Buckets / FIFO", x: 152, y: 77, w: 100, h: 38 },
+      { id: "agent", label: "Agent|Assignment", x: 300, y: 77, w: 108, h: 38 }
+    ],
+    edges: [
+      { from: "p1", to: "prio" },
+      { from: "p2", to: "prio" },
+      { from: "prio", to: "agent" }
+    ],
+    active: ["prio"],
+    caption: "Queue priority xử lý item giữa các queue. Prioritization ruleset xử lý thứ tự bên trong một queue."
+  },
+  explain: [
+    card("Queue priority: số nhỏ hơn được ưu tiên",
+      `<p>Mỗi queue có <strong>Queue priority</strong>. Khi một agent subscribed nhiều queue và tất cả đều có item eligible, hệ thống lấy việc từ queue có priority thấp hơn (1 trước 2).</p><p>Nếu nhiều queue cùng priority: queue dùng out-of-the-box method được ưu tiên trước; queue custom prioritization được xếp alphabet nếu cùng priority.</p>`,
+      ""),
+    card("FIFO mặc định — nhưng có nuance",
+      `<p>Mặc định trong một queue là FIFO: item cũ nhất được assign trước. Với async messaging (WhatsApp, persistent chat), “cũ nhất” được tính theo <strong>last interaction time</strong>, không phải creation time. Với record, FIFO dựa trên thời điểm record được route.</p>`,
+      ""),
+    card("Prioritization ruleset: chia bucket",
+      `<p>Một prioritization ruleset là danh sách rule có thứ tự; mỗi rule đại diện cho một <strong>priority bucket</strong>. Rule đầu tiên match → bucket ưu tiên cao nhất. Item còn lại được đánh giá với rule tiếp theo.</p><p>Trong mỗi bucket, hệ thống sort theo <strong>Order by</strong> (creation time, customer tier, deadline…). Mỗi queue chỉ có một prioritization ruleset.</p>`,
+      ""),
+    card("Assignment cycle: lặp lại liên tục",
+      `<p>Mỗi cycle chọn các item unassigned ưu tiên cao nhất và cố gắng match với agent. Item không match được trả lại queue; cycle sau lại thử. Prioritization ruleset được đánh giá lại mỗi cycle, nên nếu item được escalate, thứ tự có thể thay đổi.</p>`,
+      ""),
+    warnInline("“Queue chỉ có FIFO.”",
+      "FIFO chỉ là mặc định. Bạn có thể dùng queue priority (giữa queue) và prioritization ruleset (trong queue) để tạo thứ tự phức tạp hơn.",
+      "Nếu VIP luôn bị xếp sau Standard, kiểm tra prioritization ruleset và queue priority, không chỉ kiểm tra thời gian tạo item.")
+  ],
+  misconceptions: [
+    {
+      title: "Queue priority và prioritization ruleset là một",
+      body: "Queue priority so sánh <strong>giữa các queue</strong>. Prioritization ruleset sắp xếp <strong>bên trong một queue</strong>. Chúng là hai lớp khác nhau.",
+      fact: "Agent nhận việc từ queue priority cao trước; sau khi đã chọn queue, prioritization ruleset quyết định item nào trong queue được lấy trước."
+    }
+  ],
+  useCases: [
+    {
+      title: "Gold case trước Standard dù đến sau",
+      body: `<p>Standard case đến lúc 9:00; Gold case đến lúc 9:05. Trong queue, prioritization ruleset có bucket 1: “CustomerTier = Gold”, bucket 2: “CustomerTier = Standard”.</p><p>Gold case vào bucket 1 và được lấy trước, dù nó mới hơn. Nếu Gold case bị đổi tier thành Standard, cycle assignment tiếp theo sẽ đánh giá lại và đưa nó về bucket 2.</p>`,
+      fact: "Prioritization ruleset được đánh giá lại mỗi assignment cycle, không chỉ lúc item vào queue."
+    }
+  ]
+},
+
+/* ================= 07 ================= */
+{
+  badge: "STAGE 3B",
+  title: "Assignment Methods & Skill Matching",
+  subtitle: "Highest capacity, Round robin, Least active, custom method — và cái bẫy Exact Match không có agent.",
+  diagram: {
+    nodes: [
+      { id: "wi", label: "Work item|Skills + Priority", x: 8, y: 77, w: 92, h: 38 },
+      { id: "filter", label: "Filter|Presence / Capacity", x: 112, y: 77, w: 92, h: 38 },
+      { id: "method", label: "Assignment|Method", x: 216, y: 77, w: 92, h: 38 },
+      { id: "agent", label: "Agent|được chọn", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "wi", to: "filter" },
+      { from: "filter", to: "method" },
+      { from: "method", to: "agent" }
+    ],
+    active: ["method"],
+    caption: "Assignment chỉ chọn agent đã thỏa presence, capacity, skills và queue membership."
+  },
+  explain: [
+    card("Đầu vào của assignment",
+      `<p>Assignment xem: <strong>presence</strong> có nằm trong allowed presence của workstream không, <strong>skills + proficiency</strong>, <strong>available capacity</strong>, <strong>queue membership</strong>, và các rule của custom assignment method (nếu có).</p><p>Không có “agent tốt nhất” tuyệt đối; chỉ có agent thỏa điều kiện tại thời điểm assignment cycle chạy.</p>`,
+      ""),
+    card("Out-of-the-box methods",
+      `<ul><li><strong>Highest capacity</strong> (mặc định): chọn agent có available capacity cao nhất trong số agent eligible; nếu tie → round-robin.</li><li><strong>Round robin</strong>: xoay vòng theo thứ tự agent được thêm vào queue; thứ tự cập nhật sau mỗi assignment.</li><li><strong>Least active</strong>: chọn agent idle lâu nhất; chỉ có cho voice và messaging queue.</li></ul>`,
+      ""),
+    card("Custom assignment method",
+      `<p>Bạn tạo <strong>prioritization ruleset</strong> + <strong>assignment ruleset</strong> để tự định nghĩa điều kiện và Order by. Lưu ý: custom method <em>không kế thừa</em> presence, capacity, skill-matching mặc định của workstream. Bạn phải cấu hình chúng trong rule.</p>`,
+      ""),
+    card("Exact Match vs Closest Match",
+      `<ul><li><strong>Exact Match</strong>: lọc agent có <em>tất cả</em> skill yêu cầu với proficiency ≥ yêu cầu. Nếu không có ai, item <strong>không được assign</strong> và nằm lại queue.</li><li><strong>Closest Match</strong>: xếp hạng agent theo độ gần skill; agent thỏa đủ điều kiện xếp trước overqualified/underqualified. Có thể assign cho agent không có skill yêu cầu nếu không ai đủ.</li></ul><p>Exact thiên về compliance; Closest thiên về tốc độ assignment.</p>`,
+      ""),
+    card("Custom method + Exact Match",
+      `<p>Trong custom assignment rule, thêm condition <strong>User skills → Exact match</strong>, chọn <strong>All skills</strong> hoặc một skill type cụ thể. Sau đó dùng <strong>Order by</strong> (nearest proficiency, most proficient, skill count, round robin, capacity…).</p>`,
+      ""),
+    warnInline("“Exact Match sẽ tự route cho đúng người.”",
+      "Exact Match chỉ <em>lọc</em>. Nếu không agent nào có đủ skill, item ở lại queue vô thời hạn cho đến khi có overflow hoặc được assign thủ công.",
+      "Luôn có Closest Match hoặc overflow threshold khi dùng Exact Match. Kiểm tra diagnostics “no matching skill” hoặc “capacity unavailable”.")
+  ],
+  misconceptions: [
+    {
+      title: "Exact Match là “an toàn tuyệt đối”",
+      body: "Exact Match đảm bảo agent có đủ skill, nhưng có thể làm item bị stuck nếu không ai đủ. Đây là trade-off giữa compliance và speed, không phải lựa chọn “tốt hơn” tuyệt đối.",
+      fact: "Exact Match = item có thể chờ vô hạn. Closest Match = có thể giao cho agent thiếu skill nhưng nhanh hơn. Chọn theo SLA và quy trình escalation."
+    },
+    {
+      title: "Closest Match luôn giao đúng người giỏi nhất",
+      body: "Closest Match xếp hạng theo độ gần skill, nhưng agent thỏa đủ điều kiện vẫn xếp trước overqualified/underqualified. Nó ưu tiên tốc độ, không đảm bảo mọi skill đều đạt.",
+      fact: "Closest Match có thể assign cho agent thiếu skill nếu không có ai tốt hơn. Chỉ dùng khi có quy trình hỗ trợ/escalation phù hợp."
+    }
+  ],
+  useCases: [
+    {
+      title: "Billing 4 + Spanish 3",
+      body: `<p>Case yêu cầu <strong>Billing proficiency 4</strong> và <strong>Spanish proficiency 3</strong>.</p><p><strong>Exact Match</strong>: agent Billing 4 + Spanish 3 đủ; agent Billing 5 + Spanish 4 cũng đủ; agent Billing 4 + Spanish 2 <em>không đủ</em>. Nếu không ai đủ, case nằm lại queue.</p><p><strong>Closest Match</strong>: agent Billing 4 + Spanish 2 có thể được xếp sau agent đủ skill, nhưng vẫn có thể được assign nếu không còn ai.</p>`,
+      fact: "Exact Match lọc; Closest Match xếp hạng. Out-of-the-box method sau đó mới quyết định agent cuối cùng."
+    }
+  ]
+},
+
+/* ================= 08 ================= */
+{
+  badge: "CAPACITY",
+  title: "Capacity & Presence: khi nào agent thực sự nhận việc?",
+  subtitle: "Unit-based, Capacity Profile, presence, wrap-up và thời điểm capacity được giải phóng.",
+  diagram: {
+    nodes: [
+      { id: "cap", label: "Capacity|Units / Profile", x: 8, y: 77, w: 92, h: 38 },
+      { id: "pres", label: "Presence|Allowed status", x: 112, y: 77, w: 92, h: 38 },
+      { id: "wrap", label: "Wrap-up|Block capacity", x: 216, y: 77, w: 92, h: 38 },
+      { id: "rel", label: "Release|Capacity", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "cap", to: "pres" },
+      { from: "pres", to: "wrap" },
+      { from: "wrap", to: "rel" }
+    ],
+    active: ["wrap"],
+    caption: "Capacity bị giữ trong wrap-up nếu bạn chọn Block capacity; release chỉ xảy ra khi điều kiện release thỏa."
+  },
+  explain: [
+    card("Unit-based capacity",
+      `<p>Là một con số tối đa cho công việc đồng thời. Mỗi work item tiêu tốn số unit do workstream quy định. Ví dụ: agent có <strong>100 units</strong>; case workstream yêu cầu <strong>25 units/case</strong> → agent nhận tối đa 4 case nếu mọi điều kiện khác thỏa.</p>`,
+      ""),
+    card("Capacity profiles",
+      `<p>Profile định nghĩa: <strong>work item limit</strong>, <strong>reset frequency</strong> (Immediate hoặc End of day), và <strong>Assignment blocking</strong>. Một agent có thể có nhiều profile. Khi limit đạt và bật Assignment blocking, agent không được auto-assign thêm và presence chuyển <em>Busy-DND</em>.</p><p>Classification có thể gắn thêm profile; assignment yêu cầu agent có capacity ở <em>tất cả</em> profile được gắn.</p>`,
+      ""),
+    card("Presence: điều kiện tiên quyết",
+      `<p>Các base presence out-of-the-box: <strong>Available, Appear away, Busy, Don't disturb, Offline, Inactive</strong>. Workstream có <strong>Allowed presences</strong>; agent chỉ được assign nếu presence nằm trong danh sách này.</p><p><em>Inactive</em> do hệ thống tự set khi agent bỏ lỡ notification, không phải agent tự chọn.</p>`,
+      ""),
+    card("Capacity release: không phải “end là xong”",
+      `<p><strong>Conversation</strong>: capacity được release khi agent kết thúc và <em>đóng session</em>. <strong>Case</strong>: khi resolve, cancel, hoặc xóa tên khỏi <strong>Worked By</strong>. <strong>Record/activity</strong> (email…) không tự release; phải deactivate queue item hoặc clear Worked By.</p>`,
+      ""),
+    card("Wrap-up: cái bẫy capacity",
+      `<p>Workstream có setting <strong>Block capacity for wrap up</strong>:</p><ul><li><strong>Block</strong>: capacity bị giữ cho đến khi agent/supervisor đóng conversation hoặc hết thời gian custom.</li><li><strong>Don't block</strong>: capacity release ngay khi conversation chuyển sang Wrap-up.</li></ul><p>Nếu agent kết thúc chat bằng X nhưng chưa đóng, conversation vào Wrap-up và capacity vẫn bị giữ.</p>`,
+      ""),
+    warnInline("“End conversation là capacity được release ngay.”",
+      "Chỉ đúng nếu <strong>Don't block</strong>. Với <strong>Block</strong>, capacity còn bị giữ trong wrap-up; đó là lý do agent “rảnh” nhưng không nhận được việc.",
+      "Kiểm tra wrap-up setting, session đã đóng chưa, và diagnostics CSRStatusandCapacityDetails.")
+  ],
+  misconceptions: [
+    {
+      title: "Trộn unit-based và capacity profiles trên cùng workstream",
+      body: "Bạn có thể cấu hình workstream dùng unit-based hoặc profile-based. Microsoft khuyến nghị chọn một mô hình cho toàn tổ chức, không trộn. Voice workstream chỉ hỗ trợ profile-based.",
+      fact: "Chọn unit-based hoặc profile-based. Nếu trộn, hành vi capacity rất khó dự đoán và diagnostics dễ gây hiểu nhầm."
+    },
+    {
+      title: "Capacity release ngay khi conversation kết thúc",
+      body: "Với chat/voice, nếu agent kết thúc mà chưa đóng session, conversation vào Wrap-up. Nếu workstream block capacity, capacity vẫn bị giữ đến khi đóng hoặc hết timer.",
+      fact: "Capacity release phụ thuộc: loại work item + trạng thái session + wrap-up setting + reset frequency của profile."
+    }
+  ],
+  useCases: [
+    {
+      title: "Chat wrap-up giữ capacity",
+      body: `<p>Agent đóng tab chat bằng nút X nhưng chưa đóng session. Conversation chuyển sang <strong>Wrap-up</strong>. Workstream đang bật <strong>Block capacity for wrap up</strong> 2 phút.</p><p>Trong 2 phút đó, agent vẫn “Available” nhưng capacity bị giữ; item mới có thể không được assign. Sau 2 phút, hệ thống release capacity và có thể reset presence.</p>`,
+      fact: "Nếu muốn agent nhận việc ngay khi conversation kết thúc, dùng Don't block hoặc đóng session đúng cách."
+    }
+  ]
+},
+
+/* ================= 09 ================= */
+{
+  badge: "STAGE 4",
+  title: "Overflow Management: trước queue và trong queue",
+  subtitle: "Không chỉ khi queue đầy. Operating hours, average wait time, queue length, wait time đều có thể trigger overflow.",
+  diagram: {
+    nodes: [
+      { id: "r2q", label: "R2Q|chọn queue", x: 8, y: 77, w: 92, h: 38 },
+      { id: "pre", label: "Prequeue|Overflow check", x: 112, y: 77, w: 92, h: 38 },
+      { id: "q", label: "Queue|Item chờ", x: 216, y: 77, w: 92, h: 38 },
+      { id: "inq", label: "In-queue|Wait time", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "r2q", to: "pre" },
+      { from: "pre", to: "q" },
+      { from: "q", to: "inq" }
+    ],
+    active: ["pre"],
+    caption: "Prequeue check chỉ chạy một lần trước khi vào queue. In-queue overflow chạy khi item đã nằm trong queue."
+  },
+  explain: [
+    card("Prequeue overflow: trước khi xếp hàng",
+      `<p>Sau khi R2Q chọn queue, trước khi item vào queue, hệ thống kiểm tra:</p><ul><li><strong>Out of operating hours</strong>.</li><li><strong>Work item limit exceeds</strong>: số item mở trong queue vượt ngưỡng 1–100.</li><li><strong>Average wait time</strong> (chỉ voice): predicted wait vượt ngưỡng.</li></ul><p>Nếu nhiều queue match, chọn queue đầu tiên chưa overflow. Nếu tất cả overflow, chọn queue operational và trigger action.</p>`,
+      ""),
+    card("Hành động overflow theo channel",
+      `<ul><li><strong>Voice</strong>: assign anyway, transfer queue, transfer external number, direct callback, voicemail, end call.</li><li><strong>Messaging</strong>: assign anyway, transfer queue, end conversation.</li><li><strong>Record</strong>: assign anyway, transfer queue.</li></ul><p>Queue position được cập nhật mỗi 10 giây; trong khoảng đó prequeue dùng giá trị cache.</p>`,
+      ""),
+    card("In-queue overflow: khi item đã chờ",
+      `<p>Điều kiện <strong>Waiting time in queue exceeds</strong>:</p><ul><li>Voice: 1–60 phút.</li><li>Messaging: 1 phút–2 ngày.</li><li>Record: 3 phút–2 ngày.</li></ul><p>Action: transfer queue, direct callback (voice), voicemail (voice), end conversation (messaging), transfer external number (voice).</p>`,
+      ""),
+    card("Rule-specific overflow cho VIP",
+      `<p>Bạn có thể override overflow của queue ngay trong route-to-queue rule. Ví dụ: VIP rule dùng ngưỡng 2 phút thay vì 10 phút của queue. Điều này cho phép cùng một queue nhưng chính sách khác nhau theo loại khách.</p>`,
+      ""),
+    card("Conversation orchestration playbooks",
+      `<p>Các cấu hình in-queue overflow mới được tạo qua <strong>conversation orchestration playbooks</strong> (conditions như “no representatives available immediately”, “all representatives signed out”, “waiting time exceeds”). Legacy in-queue overflow vẫn có thể edit nhưng không tạo mới.</p>`,
+      ""),
+    warnInline("“Overflow chỉ xảy ra khi queue đầy.”",
+      "Overflow còn trigger bởi operating hours, average wait time (voice), và wait time trong queue. Queue có thể còn chỗ nhưng item vẫn overflow vì chờ quá lâu.",
+      "Kiểm tra cả prequeue và in-queue conditions; diagnostics có OverflowInfo ghi trigger và action.")
+  ],
+  misconceptions: [
+    {
+      title: "Overflow luôn chuyển sang queue khác",
+      body: "Overflow action có thể là end conversation, voicemail, callback, transfer external number, hoặc assign to queue anyway. Không phải lúc nào cũng transfer queue.",
+      fact: "Chọn action theo channel và business rule. Với record, action chủ yếu là assign anyway hoặc transfer queue."
+    },
+    {
+      title: "Fallback queue cũng bị overflow",
+      body: "Nếu item vào fallback queue vì không có rule match hoặc classification lỗi, overflow settings của fallback queue bị bỏ qua; item được gán thẳng vào fallback.",
+      fact: "Fallback là safety net. Nếu fallback bị overflow, nguyên nhân thường là rule match sai, không phải overflow config."
+    }
+  ],
+  useCases: [
+    {
+      title: "VIP overflow sau 2 phút",
+      body: `<p>VIP item vào VIP Queue lúc 10:00. Queue có in-queue overflow: waiting time > 2 phút → transfer <strong>Senior Queue</strong>. Lúc 10:02, item được chuyển sang Senior Queue.</p><p>Nếu Senior Queue cũng có overflow, hệ thống kiểm tra lại conditions ở queue mới. Nếu tiếp tục overflow, action của Senior Queue được áp dụng.</p>`,
+      fact: "Overflow có thể nối tiếp nhiều queue; mỗi queue kiểm tra lại condition khi nhận item."
+    }
+  ]
+},
+
+/* ================= 10 ================= */
+{
+  badge: "CSW UI",
+  title: "Customer Service Workspace: Profile, Session, Tab, Notification",
+  subtitle: "Agent nhìn thấy gì khi một cuộc hội thoại được assign? Bốn lớp cấu hình và Productivity Pane.",
+  diagram: {
+    nodes: [
+      { id: "profile", label: "Agent Experience|Profile", x: 8, y: 77, w: 92, h: 38 },
+      { id: "session", label: "Session|Template", x: 112, y: 77, w: 92, h: 38 },
+      { id: "tabs", label: "App Tab|Template", x: 216, y: 77, w: 92, h: 38 },
+      { id: "prod", label: "Productivity|Pane", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "profile", to: "session" },
+      { from: "session", to: "tabs" },
+      { from: "tabs", to: "prod" }
+    ],
+    active: ["session"],
+    caption: "Profile chọn channel/template/feature. Session template quyết định tab nào mở và communication panel hiển thị thế nào."
+  },
+  explain: [
+    card("Agent experience profile (tiền thân App Profile Manager)",
+      `<p>Profile kiểm soát: channel nào agent được dùng, template nào được load, Productivity Pane có gì, và các capability như Copilot, Teams chat, knowledge search, Smart Assist, inbox.</p><p>Một user chỉ được gán <em>một</em> agent experience profile. Profile không áp dụng cho Customer Service Hub; nó dành cho CSW/Contact Center.</p>`,
+      ""),
+    card("Session template",
+      `<p>Định nghĩa cách workspace được tổ chức khi agent accept conversation: <strong>anchor tab</strong> (không thể đóng), tab tự động mở, <strong>communication panel mode</strong> (Docked / Minimized / Hidden), session icon, agent script.</p><p>Session template có thể dùng biểu thức để chọn script theo loại session.</p>`,
+      ""),
+    card("Application tab template",
+      `<p>Định nghĩa tab load gì: <strong>Entity record, Entity list, Dashboard, Search, Third-party website, Web resource, Control, Custom</strong>. Có title, closable, và parameters dùng data fields để resolve theo context.</p>`,
+      ""),
+    card("Notification template",
+      `<p>Quy định field nào hiển thị khi có incoming conversation, escalation, transfer, consult. Template độc lập với profile; có thể gắn với profile hoặc workstream. Dùng để agent thấy ngay customer tier, wait time, topic…</p>`,
+      ""),
+    card("Productivity Pane",
+      `<p>Nằm bên phải workspace. Gồm: <strong>Smart Assist</strong> (real-time AI recommendations qua custom bot), <strong>Copilot</strong>, <strong>Knowledge search</strong>, <strong>Agent scripts</strong>, <strong>Teams chat</strong>, <strong>Inbox</strong>.</p><p>Bạn có thể bật/tắt từng feature theo profile; một số feature mặc định không tắt được trong profile mặc định.</p>`,
+      ""),
+    warnInline("“App Profile Manager và Session Template là một.”",
+      "Profile là <strong>container cấp ứng dụng</strong>: channel, feature, template. Session template là <strong>cách một session cụ thể được bày ra</strong>: tab nào mở, panel mode, script nào. Bạn có thể dùng nhiều session template trong một profile.",
+      "Sửa profile để đổi channel/feature; sửa session template để đổi tab/panel/script.")
+  ],
+  misconceptions: [
+    {
+      title: "App Profile = Session Template",
+      body: "App Profile (nay là agent experience profile) là cấu hình tổng: user, channel, productivity features, template. Session template là cấu hình chi tiết cho một session: anchor tab, tab tự động, communication panel, script.",
+      fact: "Profile chọn “cái gì được dùng”; session template chọn “session mở ra như thế nào”."
+    },
+    {
+      title: "Notification template chỉ để hiển thị tên khách",
+      body: "Notification template có thể hiển thị nhiều field quan trọng: customer tier, wait time, topic, skill, queue. Nó là công cụ để agent ra quyết định nhanh, không chỉ là “chuông báo”.",
+      fact: "Notification template độc lập với profile; có thể tái sử dụng cho incoming, escalation, transfer, consult."
+    }
+  ],
+  useCases: [
+    {
+      title: "VIP chat session",
+      body: `<p>Agent thuộc profile “VIP Agent” dùng session template <strong>VIP Chat</strong>: anchor tab là Live Chat; tự động mở Account và Case; communication panel Docked; agent script “VIP Handling”.</p><p>Notification template hiển thị <strong>CustomerTier, topic, predicted wait</strong>. Productivity Pane bật Smart Assist và Copilot; Knowledge search tắt để giảm noise.</p>`,
+      fact: "Profile kiểm soát channel và feature; session template kiểm soát bố cục session; notification template kiểm soát thông tin cảnh báo."
+    }
+  ]
+},
+
+/* ================= 11 ================= */
+{
+  badge: "USE CASE",
+  title: "Ba tình huống thực chiến: VIP, Bot escalation, Stuck Waiting",
+  subtitle: "Ghép tất cả các mảnh: context → classification → queue → overflow → assignment → CSW.",
+  diagram: {
+    nodes: [
+      { id: "vip", label: "VIP|Context", x: 8, y: 77, w: 92, h: 38 },
+      { id: "ctx", label: "Classification|Skills / Sentiment", x: 112, y: 77, w: 92, h: 38 },
+      { id: "queue", label: "VIP Queue|Overflow 2 min", x: 216, y: 77, w: 92, h: 38 },
+      { id: "overflow", label: "Senior Queue|Agent", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "vip", to: "ctx" },
+      { from: "ctx", to: "queue" },
+      { from: "queue", to: "overflow" }
+    ],
+    active: ["ctx"],
+    caption: "VIP không phải là một “cờ” đơn lẻ: nó là context → classification output → queue rule → overflow rule."
+  },
+  explain: [
+    card("Use case 1 — VIP customer",
+      `<p><strong>Bước 1</strong>: CRM lookup hoặc pre-chat survey trả về <code>CustomerTier = VIP</code>, <code>AccountId</code>. Context variable này đi cùng conversation.</p><p><strong>Bước 2</strong>: Classification logical ruleset gắn skill <em>VIP Handling</em>; sentiment ruleset có thể gắn <em>Negative</em>; output ghi priority.</p><p><strong>Bước 3</strong>: R2Q rule 1 match VIP → <strong>VIP Queue</strong>. Rule-specific overflow: wait > 2 phút → <strong>Senior Queue</strong>.</p><p><strong>Bước 4</strong>: Assignment chọn agent có skill VIP, presence Available, capacity phù hợp. Nếu không có, item chờ và overflow sau 2 phút.</p>`,
+      "usecase"),
+    card("Use case 2 — Copilot Studio escalation",
+      `<p>Bot xử lý trước; khi escalate, nó gửi <strong>toàn bộ lịch sử hội thoại + context variables</strong> (topic, store location, customer tier) vào workstream.</p><p>Nếu workstream có AI agent, prequeue overflow chỉ được kiểm tra <em>sau khi AI agent escalate</em>. Classification đọc context variables để gắn skill; R2Q chọn queue người; assignment chọn agent.</p><p>Agent nhận notification có summary, conversation history và các tab context đã mở sẵn.</p>`,
+      "usecase"),
+    card("Use case 3 — Stuck ở Waiting hoặc về Fallback Queue",
+      `<p><strong>1. Intake</strong> (record): intake rule có match không? Nếu không, record có thể không vào workstream mong muốn.</p><p><strong>2. Classification</strong>: ruleset có chạy không? Output skill/context có đúng không? Tên context variable có đúng case không?</p><p><strong>3. R2Q</strong>: rule nào match? Policy Match all hay First match? Có message “routed to fallback queue” không?</p><p><strong>4. Overflow</strong>: item có bị prequeue/in-queue overflow không? Action là gì?</p><p><strong>5. Assignment</strong>: queue có agent subscribed không? Presence, capacity, exact skill, wrap-up có chặn không?</p>`,
+      "usecase"),
+    warnInline("“Bot escalation thì bypass routing.”",
+      "Escalation vẫn đi vào workstream: classification → route-to-queue → assignment. Context variables chỉ làm giàu dữ liệu, không thay thế routing.",
+      "Nếu bot escalate xong mà không có agent, kiểm tra overflow sau escalation, queue membership, skill matching và capacity.")
+  ],
+  misconceptions: [
+    {
+      title: "Fallback queue nghĩa là hệ thống lỗi",
+      body: "Fallback queue là thiết kế có chủ đích. Nó nhận item khi không có rule match hoặc classification lỗi. Vấn đề chỉ nằm ở việc rule của bạn có bao phủ đủ trường hợp hay không.",
+      fact: "Fallback queue không bị overflow. Nếu item vào fallback thường xuyên, hãy sửa R2Q rules, không phải sửa fallback."
+    },
+    {
+      title: "Bot escalation không cần capacity",
+      body: "Sau escalation, conversation vẫn cần agent có presence, capacity và skill. Bot không “giữ chỗ” capacity cho agent.",
+      fact: "Escalation chỉ chuyển item vào hàng; assignment vẫn chịu mọi ràng buộc capacity/presence/skill."
+    }
+  ],
+  useCases: [
+    {
+      title: "Checklist debug nhanh",
+      body: `<div class="code">1. Mở conversation/case → Diagnose
+2. Xem Intake (record) → workstream nào?
+3. Xem Classification → ruleset nào Applied/Processed?
+4. Xem Route-to-queue → rule nào match? fallback?
+5. Xem OverflowInfo → trigger + action
+6. Xem Assignment trace → presence / capacity / skills
+7. Kiểm tra agent: profile, queue membership, wrap-up</div>`,
+      fact: "Đi theo đúng thứ tự stage. Đừng nhảy thẳng vào assignment nếu chưa xem classification và route-to-queue."
+    }
+  ]
+},
+
+/* ================= 12 ================= */
+{
+  badge: "DIAGNOSTICS",
+  title: "Diagnostics & Troubleshooting: đọc dấu vết routing",
+  subtitle: "Routing diagnostics, Conversation diagnostics và bảng triệu chứng → nguyên nhân.",
+  diagram: {
+    nodes: [
+      { id: "intake", label: "Intake|Record only", x: 8, y: 77, w: 92, h: 38 },
+      { id: "classify", label: "Classification|Rulesets", x: 112, y: 77, w: 92, h: 38 },
+      { id: "r2q", label: "Route-to-Queue|Rules", x: 216, y: 77, w: 92, h: 38 },
+      { id: "assign", label: "Assignment|Agent trace", x: 320, y: 77, w: 92, h: 38 }
+    ],
+    edges: [
+      { from: "intake", to: "classify" },
+      { from: "classify", to: "r2q" },
+      { from: "r2q", to: "assign" }
+    ],
+    active: ["assign"],
+    caption: "Diagnostics hiển thị từng stage: rule nào chạy, rule nào match, queue nào được chọn, agent nào được thử."
+  },
+  explain: [
+    card("Routing diagnostics (legacy view)",
+      `<p>Lưu trong Dataverse, hiển thị work item theo stage: <strong>Intake → Classification → Route to Queue → Assignment</strong>. Có rule hit policy, queue, routed agent, routing duration.</p><p>Trạng thái rule: <em>Processed</em> (đã chạy nhưng không match), <em>Matched</em> (R2Q match), <em>Applied</em> (đã áp dụng), <em>Not processed</em>. Dữ liệu có thể mất tới 5 phút để sinh.</p>`,
+      "diag"),
+    card("Conversation diagnostics (khuyến nghị)",
+      `<p>Gửi telemetry routing sang <strong>Azure Application Insights</strong>; dữ liệu xuất hiện trong khoảng 15 phút. Subscenarios quan trọng: <strong>Classification, Route-to-queue, Assignment and routing, CSRConfiguration, QueueConfiguration, CSRStatusandCapacityDetails, AssignmentRuleset, IntentDetermination</strong>.</p><p>Trong CSW: mở conversation → <strong>Diagnose</strong> → xem từng event.</p>`,
+      "diag"),
+    card("Bảng triệu chứng → nguyên nhân",
+      `<ul><li><strong>Item vào fallback queue</strong>: không có R2Q rule match, hoặc classification lỗi. Xem message “Valid route to queue rules are missing…”</li><li><strong>Item stuck Waiting</strong>: không agent thỏa presence/capacity/skill; exact match không có ai; wrap-up giữ capacity; agent chưa subscribed queue.</li><li><strong>Capacity không release</strong>: conversation chưa đóng session; wrap-up Block; record/activity chưa deactivate hoặc clear Worked By.</li><li><strong>Wrong queue</strong>: rule ordering, Match all vs First match, hoặc percentage routing.</li><li><strong>Wrong agent</strong>: assignment method, skill matching, custom rules, hoặc presence.</li></ul>`,
+      "diag"),
+    card("Checklist kiến trúc",
+      `<ul><li>Entry point: channel-bound hay record intake? Đừng trộn.</li><li>Workstream nào? Channel/record type có khớp không?</li><li>Classification rulesets có bao phủ đủ context variables không?</li><li>R2Q rules có fallback an toàn không? Rule-hit policy là gì?</li><li>Queue assignment method, skill matching, capacity model có nhất quán không?</li><li>Overflow prequeue và in-queue có được test cho cả VIP và Standard?</li><li>Agent profile, session template, notification template có đúng vai trò không?</li></ul>`,
+      "diag"),
+    warnInline("“Diagnostics chỉ dành cho developer.”",
+      "Supervisor và admin cũng cần đọc diagnostics. Nó cho biết rule nào match, queue nào được chọn, agent nào được thử — là công cụ vận hành hằng ngày.",
+      "Bật diagnostics trước khi điều tra; tái hiện lại một item cụ thể; so sánh configuration với kết quả trace.")
+  ],
+  misconceptions: [
+    {
+      title: "Classification chạy tất cả rules bên trong một ruleset",
+      body: "Work item chạy tất cả rulesets, nhưng không chạy tất cả rule items bên trong một ruleset. Mỗi ruleset là decision list có thứ tự. Đừng kỳ vọng mọi rule trong cùng ruleset đều được đánh giá.",
+      fact: "Nhiều ruleset = nhiều lớp làm giàu. Trong một ruleset = decision list, dừng theo logic của ruleset."
+    },
+    {
+      title: "Route-to-Queue luôn là First match",
+      body: "Mặc định là Match all: đánh giá tất cả rules và overflow, sau đó chọn queue của rule đầu tiên nếu không overflow. First match là policy tùy chọn.",
+      fact: "Kiểm tra Rule hit policy trong diagnostics trước khi kết luận rule ordering sai."
+    },
+    {
+      title: "Intake Rules dùng cho Live Chat",
+      body: "Intake Rules chỉ dành cho record routing. Live Chat/Voice được bind trực tiếp vào workstream.",
+      fact: "Chat vào sai workstream → kiểm tra channel binding; case vào sai workstream → kiểm tra Intake Rules."
+    },
+    {
+      title: "Exact Match sẽ tự tìm được agent",
+      body: "Exact Match lọc agent đủ skill. Nếu không có, item ở lại queue vô thời hạn cho đến khi overflow hoặc assign thủ công.",
+      fact: "Luôn có Closest Match hoặc overflow threshold khi dùng Exact Match."
+    },
+    {
+      title: "App Profile = Session Template",
+      body: "Profile là container cấp ứng dụng (channel, feature, template). Session template là cấu hình bố cục của một session (anchor tab, auto-open tab, panel mode, script).",
+      fact: "Profile chọn cái gì được dùng; session template chọn session mở ra thế nào."
+    }
+  ],
+  useCases: [
+    {
+      title: "Truy vấn App Insights cho fallback queue",
+      body: `<p>Conversation diagnostics ghi <code>scenario = "ConversationDiagnosticsScenario"</code>, <code>subscenario = "RouteToQueue"</code>, và <code>queueResult</code> là tên queue cuối cùng.</p><div class="code">traces
+| where scenario == "ConversationDiagnosticsScenario"
+| where subscenario == "RouteToQueue"
+| where queueResult == "Fallback Queue"
+| project timestamp, conversationId, queueResult</div><p>Dùng truy vấn này để tìm các item không có rule match; sau đó xem lại điều kiện R2Q.</p>`,
+      fact: "Fallback queue là chỉ dấu rõ nhất của R2Q rule chưa bao phủ. Sửa rule, không sửa fallback."
+    }
+  ]
+}
+
+];
+
+/* ============================================================
+   STATE + RENDER
+============================================================ */
+const state = {
+  index: 0,
+  tab: "explain",
+  playing: false,
+  elapsed: 0,
+  duration: 9000
+};
+
+const progressEl = document.getElementById("progress");
+const stageEl = document.getElementById("stage");
+const diagramWrap = document.getElementById("diagramWrap");
+const captionEl = document.getElementById("diagramCaption");
+const titleEl = document.getElementById("title");
+const subtitleEl = document.getElementById("subtitle");
+const chapterNumEl = document.getElementById("chapterNum");
+const badgeNumEl = document.getElementById("badgeNum");
+const badgeTextEl = document.getElementById("badgeText");
+const stageLabelEl = document.getElementById("stageLabel");
+const tabsEl = document.getElementById("tabs");
+const contentEl = document.getElementById("content");
+const prevBtn = document.getElementById("prev");
+const nextBtn = document.getElementById("next");
+const playBtn = document.getElementById("play");
+const playIcon = document.getElementById("playIcon");
+const playText = document.getElementById("playText");
+
+/* Build segmented progress */
+const segments = [];
+chapters.forEach((_, i) => {
+  const seg = document.createElement("div");
+  seg.className = "seg";
+  seg.setAttribute("role", "button");
+  seg.setAttribute("aria-label", `Đi đến chương ${i + 1}`);
+  seg.innerHTML = "<i></i>";
+  seg.addEventListener("click", () => {
+    goTo(i, true);
+  });
+  progressEl.appendChild(seg);
+  segments.push(seg);
+});
+
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+function currentChapter() {
+  return chapters[state.index];
+}
+
+function renderTabs() {
+  tabsEl.querySelectorAll(".tab").forEach(btn => {
+    const isActive = btn.dataset.tab === state.tab;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-selected", String(isActive));
+  });
+}
+
+function renderContent() {
+  const ch = currentChapter();
+
+  if (state.tab === "explain") {
+    contentEl.innerHTML = ch.explain.join("");
+    return;
+  }
+
+  if (state.tab === "misconceptions") {
+    if (!ch.misconceptions || !ch.misconceptions.length) {
+      contentEl.innerHTML = `<div class="empty">Chương này không có hiểu lầm trọng tâm.</div>`;
+      return;
+    }
+    contentEl.innerHTML = ch.misconceptions.map(m => `
+      <div class="card warn">
+        ${badge("⚠️ Hiểu lầm thường gặp", "warn")}
+        <h3>${m.title}</h3>
+        <p>${m.body}</p>
+        <div class="fact"><strong>Sự thật:</strong> ${m.fact}</div>
+      </div>
+    `).join("");
+    return;
+  }
+
+  if (state.tab === "useCases") {
+    if (!ch.useCases || !ch.useCases.length) {
+      contentEl.innerHTML = `<div class="empty">Chương này không có use case riêng.</div>`;
+      return;
+    }
+    contentEl.innerHTML = ch.useCases.map(u => `
+      <div class="card usecase">
+        ${badge("🛠️ Use case thực tế", "usecase")}
+        <h3>${u.title}</h3>
+        <p>${u.body}</p>
+        <div class="fact"><strong>Điểm chốt:</strong> ${u.fact}</div>
+      </div>
+    `).join("");
+    return;
+  }
+}
+
+function renderProgress() {
+  segments.forEach((seg, i) => {
+    seg.classList.toggle("done", i < state.index);
+    seg.classList.toggle("active", i === state.index);
+    if (i < state.index) {
+      seg.querySelector("i").style.width = "100%";
+    } else if (i > state.index) {
+      seg.querySelector("i").style.width = "0%";
+    } else {
+      const p = Math.min(1, state.elapsed / state.duration);
+      seg.querySelector("i").style.width = `${p * 100}%`;
+    }
+  });
+}
+
+function render() {
+  const ch = currentChapter();
+  const total = chapters.length;
+
+  chapterNumEl.textContent = pad(state.index + 1);
+  badgeNumEl.textContent = pad(state.index + 1);
+  badgeTextEl.textContent = ch.badge;
+  stageLabelEl.textContent = ch.badge;
+
+  titleEl.textContent = ch.title;
+  subtitleEl.textContent = ch.subtitle;
+
+  diagramWrap.innerHTML = renderDiagram(ch.diagram);
+  captionEl.textContent = ch.diagram.caption || "";
+
+  renderTabs();
+  renderContent();
+  renderProgress();
+
+  contentEl.scrollTop = 0;
+
+  prevBtn.disabled = state.index === 0;
+  nextBtn.disabled = state.index === total - 1;
+
+  updatePlayUI();
+}
+
+function updatePlayUI() {
+  const last = state.index === chapters.length - 1;
+  if (state.playing) {
+    playIcon.textContent = "❚❚";
+    playText.textContent = "Đang phát";
+    playBtn.classList.add("playing");
+  } else {
+    playIcon.textContent = last ? "↻" : "▶";
+    playText.textContent = last ? "Xem lại" : "Tự động";
+    playBtn.classList.remove("playing");
+  }
+}
+
+/* ============================================================
+   NAVIGATION + AUTO-PLAY
+============================================================ */
+function goTo(i, keepPlaying = false) {
+  const total = chapters.length;
+  state.index = Math.max(0, Math.min(total - 1, i));
+  state.elapsed = 0;
+
+  if (state.index === total - 1 && state.playing && !keepPlaying) {
+    state.playing = false;
+  }
+
+  render();
+}
+
+function next() {
+  if (state.index < chapters.length - 1) {
+    state.index++;
+    state.elapsed = 0;
+    render();
+  } else {
+    state.playing = false;
+    updatePlayUI();
+  }
+}
+
+function prev() {
+  if (state.index > 0) {
+    state.index--;
+    state.elapsed = 0;
+    render();
+  }
+}
+
+function togglePlay() {
+  const total = chapters.length;
+  if (state.index === total - 1 && !state.playing) {
+    state.index = 0;
+    state.elapsed = 0;
+    state.playing = true;
+    render();
+    return;
+  }
+  state.playing = !state.playing;
+  if (state.playing) state.elapsed = 0;
+  updatePlayUI();
+  renderProgress();
+}
+
+prevBtn.addEventListener("click", () => {
+  if (!prevBtn.disabled) prev();
+});
+
+nextBtn.addEventListener("click", () => {
+  if (!nextBtn.disabled) next();
+});
+
+playBtn.addEventListener("click", togglePlay);
+
+tabsEl.addEventListener("click", e => {
+  const btn = e.target.closest(".tab");
+  if (!btn) return;
+  state.tab = btn.dataset.tab;
+  renderTabs();
+  renderContent();
+  contentEl.scrollTop = 0;
+});
+
+/* Keyboard (desktop) */
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") next();
+  if (e.key === "ArrowLeft") prev();
+  if (e.key === " ") {
+    e.preventDefault();
+    togglePlay();
+  }
+});
+
+/* Horizontal touch swipe */
+let touchStartX = 0;
+let touchStartY = 0;
+let touchActive = false;
+
+document.getElementById("app").addEventListener("touchstart", e => {
+  if (e.touches.length !== 1) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  touchActive = true;
+}, { passive: true });
+
+document.getElementById("app").addEventListener("touchend", e => {
+  if (!touchActive) return;
+  touchActive = false;
+
+  if (!e.changedTouches || !e.changedTouches.length) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    if (dx < 0) next();
+    else prev();
+  }
+}, { passive: true });
+
+/* Auto-play loop */
+let rafId = null;
+let lastTs = 0;
+
+function loop(ts) {
+  if (!state.playing) {
+    lastTs = 0;
+    rafId = requestAnimationFrame(loop);
+    return;
+  }
+
+  if (!lastTs) lastTs = ts;
+  const dt = ts - lastTs;
+  lastTs = ts;
+  state.elapsed += dt;
+
+  const p = Math.min(1, state.elapsed / state.duration);
+  const activeSeg = segments[state.index];
+  if (activeSeg) {
+    activeSeg.querySelector("i").style.width = `${p * 100}%`;
+  }
+
+  if (p >= 1) {
+    if (state.index < chapters.length - 1) {
+      state.index++;
+      state.elapsed = 0;
+      render();
+    } else {
+      state.playing = false;
+      state.elapsed = state.duration;
+      updatePlayUI();
+      renderProgress();
+    }
+  }
+
+  rafId = requestAnimationFrame(loop);
+}
+
+/* Start */
+render();
+rafId = requestAnimationFrame(loop);
+
+/* Respect reduced motion: pause auto-play initially? Keep off by default. */
+if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  state.playing = false;
+  updatePlayUI();
+}
+</script>
+</body>
+</html>
