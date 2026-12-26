@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Photobooth — Visual Product Blueprint</title>
+<style>
+  :root{
+    --bg:#09090b;--surface:#121215;--surface-2:#1a1a1f;--border:#27272d;
+    --text:#f4f4f5;--muted:#a1a1aa;--accent:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--purple:#bf5af2;--red:#ff453a;
+    --radius:16px;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+
+  /* Sticky Top Nav */
+  .topnav{position:sticky;top:0;z-index:40;background:rgba(9,9,11,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .topnav-brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .topnav-brand strong{font-size:13px;letter-spacing:1.2px}
+  .mode-pill{font-size:10px;font-weight:700;letter-spacing:.8px;padding:3px 8px;border-radius:99px;background:rgba(10,132,255,.16);color:#64b5ff;border:1px solid rgba(10,132,255,.35)}
+  .nav-links{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links a{text-decoration:none;color:var(--muted);font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:8px;white-space:nowrap;border:1px solid transparent;transition:.15s}
+  .nav-links a:hover{color:#fff;background:var(--surface-2);border-color:var(--border)}
+
+  /* Layout Container */
+  .wrap{max-width:1120px;margin:0 auto;padding:24px 16px 80px;display:flex;flex-direction:column;gap:36px}
+  section{scroll-margin-top:68px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:10px}
+  .sec-head h2{font-size:19px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:10px}
+  .sec-code{font-family:var(--mono);font-size:11px;color:var(--accent);background:rgba(10,132,255,.14);padding:2px 7px;border-radius:6px}
+  .sec-sub{font-size:12.5px;color:var(--muted)}
+
+  /* Cards & Grids */
+  .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card h3{font-size:14px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card p,.card li{font-size:13px;color:#d4d4d8}
+  .card ul{padding-left:16px;display:flex;flex-direction:column;gap:5px}
+
+  /* Status Tags */
+  .tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;letter-spacing:.4px}
+  .t-conf{background:rgba(48,209,88,.15);color:var(--ok);border:1px solid rgba(48,209,88,.35)}
+  .t-assu{background:rgba(255,159,10,.15);color:var(--warn);border:1px solid rgba(255,159,10,.35)}
+  .t-prop{background:rgba(191,90,242,.15);color:var(--purple);border:1px solid rgba(191,90,242,.35)}
+  .t-unre{background:rgba(255,69,58,.15);color:var(--red);border:1px solid rgba(255,69,58,.35)}
+
+  /* B. Sitemap Tree */
+  .tree{display:flex;flex-direction:column;gap:12px}
+  .tree-root{background:linear-gradient(135deg,#18181f,#121215);border:1px solid #343440;border-radius:14px;padding:14px;text-align:center}
+  .tree-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .node{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:.15s}
+  .node:hover,.node.active{border-color:var(--accent);background:#1b2230}
+  .node-title{font-size:13px;font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between}
+  .node-desc{font-size:11.5px;color:var(--muted)}
+  .node-detail{margin-top:10px;background:#10141c;border:1px solid #26354d;border-radius:12px;padding:12px;font-size:12.5px;color:#dbeafe}
+
+  /* C. Interactive UI/UX Mockup */
+  .viewport-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;background:var(--surface);border:1px solid var(--border);padding:10px 12px;border-radius:14px}
+  .vp-btns{display:flex;gap:6px}
+  .btn{background:var(--surface-2);border:1px solid var(--border);color:#e4e4e7;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn.active,.btn-primary{background:#fff;color:#000;border-color:#fff}
+  .vp-stage{background:radial-gradient(circle at 50% 0%,#1c1c24,#0b0b0e 70%);border:1px solid var(--border);border-radius:20px;padding:20px 12px;display:flex;justify-content:center;align-items:center;min-height:660px;overflow:hidden}
+
+  /* Device Shell */
+  .device{background:#0d0d0f;border:6px solid #2a2a30;border-radius:38px;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.75);transition:width .25s,height .25s}
+  .device.mobile{width:340px;height:690px}
+  .device.tablet{width:540px;height:700px;border-radius:26px}
+  .device.desktop{width:100%;max-width:860px;height:640px;border-radius:18px;border-width:3px}
+  .notch{width:96px;height:20px;background:#000;border-radius:0 0 14px 14px;margin:0 auto;flex:0 0 auto}
+  .device.desktop .notch,.device.tablet .notch{display:none}
+
+  /* Simulated App Inside Device */
+  .app{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:8px 12px 12px;color:#fff;position:relative;overflow:hidden}
+  .app-head{width:100%;max-width:420px;display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;flex:0 0 auto}
+  .app-head strong{font-size:13px;letter-spacing:1.2px}
+  .app-pill{background:#1c1c1e;border:1px solid #303036;color:#fff;border-radius:14px;padding:4px 9px;font-size:10.5px;font-weight:600;cursor:pointer}
+  .app-pill.on{background:#fff;color:#000;border-color:#fff}
+
+  /* NEW: Dedicated 3-button Layout Bar */
+  .layout-bar{width:100%;max-width:420px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#16161a;border:1px solid #292930;padding:4px;border-radius:14px;margin-bottom:8px;flex:0 0 auto}
+  .lay-btn{background:transparent;border:none;color:#a1a1aa;font-size:12px;font-weight:700;padding:6px 0;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+  .lay-btn.active{background:#fff;color:#000}
+
+  .app-stage{flex:1;min-height:0;width:100%;max-width:420px;display:flex;align-items:center;justify-content:center;padding:2px 0;overflow:hidden}
+  .mock-frame{height:100%;max-width:100%;padding:10px 10px 28px;border-radius:4px;display:flex;flex-direction:column;position:relative;box-shadow:0 10px 26px rgba(0,0,0,.55);transition:.2s}
+  .mock-frame.l-solo{aspect-ratio:4/5}
+  .mock-frame.l-strip4{aspect-ratio:1/2.75}
+  .mock-frame.l-grid2x2{aspect-ratio:4/4.9}
+  .mock-slots{flex:1;min-height:0;display:grid;gap:5px}
+  .mock-slot{background:#18181b;border-radius:2px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .mock-slot.live{background:linear-gradient(145deg,#3b4252,#1f2937 60%,#111827)}
+  .mock-slot.live::after{content:"LIVE CAM";font-family:var(--mono);font-size:9px;letter-spacing:1px;color:#fff;background:rgba(0,0,0,.5);padding:3px 6px;border-radius:6px;z-index:2}
+  .mock-slot.shot{background:linear-gradient(135deg,#64748b,#334155)}
+  .mock-slot.shot::after{content:"✓ SHOT";font-family:var(--mono);font-size:9px;color:#d1fae5}
+  .mock-slot span{font-family:var(--mono);font-size:10px;color:#52525b;font-weight:700}
+  .mock-date{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1.8px}
+  .mock-frame.hide-d .mock-date{opacity:0}
+
+  /* Pattern styles in mockup */
+  .pf-stars{background-color:#3a271f;color:#e4e4e7;background-image:radial-gradient(#e4e4e7 1.3px,transparent 1.3px),radial-gradient(#d4d4f7 1px,transparent 1px);background-size:22px 22px;background-position:0 0,11px 11px}
+  .pf-gingham{background-color:#fff;color:#1e3a5f;background-image:linear-gradient(90deg,rgba(125,185,245,.36) 50%,transparent 50%),linear-gradient(rgba(125,185,245,.36) 50%,transparent 50%);background-size:16px 16px}
+  .pf-film{background:#121214;color:#f59e0b;padding-left:16px;padding-right:16px}
+  .pf-film::before,.pf-film::after{content:"";position:absolute;top:6px;bottom:6px;width:6px;background:repeating-linear-gradient(180deg,#d4d4d8 0 6px,transparent 6px 12px);opacity:.8}
+  .pf-film::before{left:5px}.pf-film::after{right:5px}
+  .pf-polka{background-color:#fef6d8;color:#78350f;background-image:radial-gradient(#f0c44d 4.5px,transparent 4.8px);background-size:22px 22px}
+  .pf-matcha{background-color:#f4f8ef;color:#2d4a22;background-image:linear-gradient(90deg,rgba(134,173,114,.34) 50%,transparent 50%),linear-gradient(rgba(134,173,114,.34) 50%,transparent 50%);background-size:18px 18px}
+  .pf-hearts{background-color:#fff5f8;color:#9d174d;background-image:radial-gradient(rgba(244,114,182,.55) 2.5px,transparent 2.8px);background-size:18px 18px}
+
+  /* Filter preview in mockup */
+  .flt-iphone{filter:contrast(1.04) saturate(1.05)}
+  .flt-softbw{filter:grayscale(1) contrast(1.14) brightness(1.04)}
+  .flt-haru{filter:brightness(1.06) saturate(.9) hue-rotate(-6deg)}
+  .flt-ccd{filter:contrast(1.1) saturate(.88) sepia(.14)}
+
+  /* Bottom Panel (Only 2 tabs: Khung ảnh & Bộ lọc màu) */
+  .app-panel{width:100%;max-width:420px;background:#16161a;border:1px solid #27272e;border-radius:16px;padding:6px 8px 8px;margin-top:8px;flex:0 0 auto}
+  .app-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#0e0e11;padding:3px;border-radius:10px;margin-bottom:6px}
+  .app-tab{background:transparent;border:none;color:#8e8e93;font-size:11px;font-weight:700;padding:5px 0;border-radius:8px;cursor:pointer}
+  .app-tab.active{background:#2c2c32;color:#fff}
+  .app-chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+  .app-chips::-webkit-scrollbar{display:none}
+  .app-chip{flex:0 0 auto;background:#222228;border:1px solid #32323a;color:#e4e4e7;padding:5px 9px;border-radius:12px;font-size:11px;cursor:pointer;white-space:nowrap}
+  .app-chip.active{background:#fff;color:#000;border-color:#fff;font-weight:700}
+
+  .app-shutter{width:100%;max-width:420px;display:flex;justify-content:space-between;align-items:center;padding:8px 10px 0;flex:0 0 auto}
+  .shutter-circle{width:50px;height:50px;border-radius:50%;border:3px solid #fff;padding:3px;background:transparent;cursor:pointer}
+  .shutter-circle::after{content:"";display:block;width:100%;height:100%;background:#fff;border-radius:50%}
+
+  /* Simulated AirDrop Modal */
+  .mock-modal{position:absolute;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(12px);display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:10}
+  .mock-modal.open{display:flex}
+  .mock-sheet{width:100%;background:rgba(28,28,32,.96);border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:14px;text-align:center}
+
+  /* D. Feature Accordion */
+  details{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  .spec-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px}
+  .spec-table th,.spec-table td{border-top:1px solid var(--border);padding:8px 6px;text-align:left;vertical-align:top}
+  .spec-table th{width:150px;color:var(--muted);font-weight:600}
+
+  /* F. Swatches */
+  .swatch{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--border);padding:10px;border-radius:12px}
+  .sw-box{width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.2);flex:0 0 auto}
+
+  /* H. Flowchart */
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .flow-step{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12px;min-width:135px;flex:1}
+  .flow-step strong{display:block;font-size:12px;color:#fff;margin-bottom:2px}
+  .flow-arrow{color:var(--muted);font-weight:700}
+
+  /* Tables */
+  .tbl-wrap{overflow-x:auto}
+  table.data{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  table.data th,table.data td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left}
+  table.data th{background:var(--surface-2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="topnav-brand">
+    <strong>MINI PHOTOBOOTH</strong>
+    <span class="mode-pill">BLUEPRINT MODE</span>
+  </div>
+  <div class="nav-links">
+    <a href="#sec-a">A. Overview</a>
+    <a href="#sec-b">B. Architecture</a>
+    <a href="#sec-c">C. UI/UX Mockup</a>
+    <a href="#sec-d">D. Features</a>
+    <a href="#sec-e">E. Interactions</a>
+    <a href="#sec-f">F. Design System</a>
+    <a href="#sec-g">G. Assets</a>
+    <a href="#sec-h">H. User Flow</a>
+    <a href="#sec-i">I. Tech Stack</a>
+    <a href="#sec-j">J. Roadmap</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- A. PROJECT OVERVIEW -->
+  <section id="sec-a">
+    <div class="sec-head">
+      <h2><span class="sec-code">A</span> Project Overview</h2>
+      <span class="sec-sub">Phiên bản tối giản nhất — tập trung chụp đẹp, nhanh, không rườm rà</span>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Mô tả & Mục tiêu chính <span class="tag t-conf">CONFIRMED</span></h3>
+        <p style="margin-bottom:8px">Ứng dụng web photobooth siêu nhẹ (1 file HTML trên GitHub Pages) giúp người dùng mở Safari iPhone là chụp được ngay dải ảnh trendy với khung pattern đẹp và 4 bộ lọc màu sạch.</p>
+        <ul>
+          <li>Không cuộn trang trên điện thoại (khóa chặt trong <code>100dvh</code>).</li>
+          <li>Bố cục <code>1×1 | 1×4 | 2×2</code> là thao tác quan trọng nhất -> đặt tách riêng ngay phía trên.</li>
+          <li>Bỏ toàn bộ tính năng phức tạp: không upload ảnh, không thêm khung, không bill/báo, không filter nặng.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Đối tượng & Giá trị cốt lõi <span class="tag t-conf">CONFIRMED</span></h3>
+        <ul>
+          <li><strong>Đối tượng:</strong> Giới trẻ thích chụp photobooth kiểu Hàn Quốc nhưng muốn chụp nhanh tại nhà/quán café bằng iPhone.</li>
+          <li><strong>Vấn đề giải quyết:</strong> Không cần ra tiệm xếp hàng, không cần cài app nặng hay lo dính watermark.</li>
+          <li><strong>Giá trị:</strong> Mở link là chụp, xem trước live đúng bố cục & khung, lưu ảnh sắc nét kiểu AirDrop.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Phạm vi sản phẩm (Scope) <span class="tag t-conf">CONFIRMED</span></h3>
+        <ul>
+          <li><strong>Trong phạm vi:</strong> 3 bố cục (<code>1×1, 1×4, 2×2</code>), 6 khung pattern, 4 filter (<code>iPhone, Soft B&amp;W, Haru Cool, Retro CCD</code>), Lật gương, Đổi cam, Bật/Tắt ngày tiếng Anh, Lưu AirDrop.</li>
+          <li><strong>Ngoài phạm vi:</strong> Upload ảnh, nút <code>+ Khung</code> / GitHub API, khung Snoopy / Receipt / Newspaper, filter Rio / Zoom Blur / Rực rỡ / Warm Flash.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Giả định & Điểm cần chốt <span class="tag t-unre">UNRESOLVED</span></h3>
+        <ul>
+          <li><span class="tag t-assu">ASSUMED</span> Đếm ngược 3–2–1 (0.7s/nhịp) trước mỗi tấm chụp.</li>
+          <li><span class="tag t-assu">ASSUMED</span> Mở mặc định ở bố cục <code>2×2</code>, <code>Lật gương: BẬT</code>, <code>Ngày: BẬT</code>.</li>
+          <li><span class="tag t-unre">UNRESOLVED</span> Khung <code>Tim random</code> giữ màu hồng hay đổi sang tím?</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- B. PRODUCT ARCHITECTURE -->
+  <section id="sec-b">
+    <div class="sec-head">
+      <h2><span class="sec-code">B</span> Product Architecture</h2>
+      <span class="sec-sub">Cấu trúc 1 màn hình duy nhất + 1 Modal lưu ảnh (Bấm vào từng nhánh để xem chi tiết)</span>
+    </div>
+    <div class="card tree">
+      <div class="tree-root">
+        <strong>Single-Screen Web App (<code>photobooth.html</code>)</strong>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">100dvh Fixed Viewport · Zero Scroll · Zero Backend</div>
+      </div>
+      <div class="tree-branches" id="sitemap-nodes">
+        <div class="node active" data-info="Header tối giản: Logo PHOTOBOOTH + bộ đếm tấm (0/4) bên trái; 2 nút tiện ích Lật gương và Đổi cam bên phải.">
+          <div class="node-title">1. Top Utility Bar <span class="tag t-conf">CONFIRMED</span></div>
+          <div class="node-desc">Brand · Shot Badge · Mirror · Switch Cam</div>
+        </div>
+        <div class="node" data-info="NÂNG CẤP UX QUAN TRỌNG: Thanh chọn Bố cục tách riêng luôn hiển thị (3 nút: 1×1, 1×4, 2×2). Không bị giấu trong tab để người dùng chọn bố cục ngay trong 1 chạm.">
+          <div class="node-title">2. Dedicated Layout Bar <span class="tag t-conf">CONFIRMED</span></div>
+          <div class="node-desc">Segmented Control: 1×1 | 1×4 | 2×2</div>
+        </div>
+        <div class="node" data-info="Sân khấu chính (flex: 1, min-height: 0): Tự co giãn theo tỷ lệ khung. Ô đang chụp chạy Live Camera + Filter; ô đã chụp giữ ảnh; ô chưa chụp hiện nền đen đánh số.">
+          <div class="node-title">3. Live Booth Stage <span class="tag t-conf">CONFIRMED</span></div>
+          <div class="node-desc">Dynamic Frame · Active Cam Slot · Date Footer</div>
+        </div>
+        <div class="node" data-info="Panel tùy biến gọn 2 tab: Khung ảnh (6 mẫu pattern) và Bộ lọc màu (4 mẫu sạch). Thanh chụp dưới cùng gồm: Xóa, Nút chụp chính, Bật/Tắt ngày.">
+          <div class="node-title">4. Style Panel &amp; Shutter <span class="tag t-conf">CONFIRMED</span></div>
+          <div class="node-desc">2 Tabs (Khung / Màu) · Reset · Shoot · Date</div>
+        </div>
+        <div class="node" data-info="Popup kính mờ trượt từ đáy lên giống iOS AirDrop Sheet khi chụp xong đủ số tấm. Hiển thị ảnh thành phẩm full-res + nút Chụp lại / Lưu ảnh (Web Share API).">
+          <div class="node-title">5. AirDrop Save Modal <span class="tag t-conf">CONFIRMED</span></div>
+          <div class="node-desc">Blur Backdrop · Preview · Share/Save</div>
+        </div>
+      </div>
+      <div class="node-detail" id="node-detail">Header tối giản: Logo PHOTOBOOTH + bộ đếm tấm (0/4) bên trái; 2 nút tiện ích Lật gương và Đổi cam bên phải.</div>
+    </div>
+  </section>
+
+  <!-- C. COMPLETE UI/UX BLUEPRINT -->
+  <section id="sec-c">
+    <div class="sec-head">
+      <h2><span class="sec-code">C</span> Complete UI/UX Blueprint (Interactive Prototype)</h2>
+      <span class="sec-sub">Bấm trực tiếp vào các nút bên trong khung điện thoại để kiểm tra bố cục mới</span>
+    </div>
+
+    <div class="viewport-bar">
+      <div class="vp-btns">
+        <button class="btn active" data-vp="mobile">Mobile (iPhone)</button>
+        <button class="btn" data-vp="tablet">Tablet (iPad)</button>
+        <button class="btn" data-vp="desktop">Desktop</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted)">Trạng thái: <strong style="color:#fff">Bố cục tách riêng phía trên · Panel 2 tab phía dưới</strong></div>
+    </div>
+
+    <div class="vp-stage">
+      <div class="device mobile" id="device-shell">
+        <div class="notch"></div>
+        <div class="app">
+          <!-- 1. Header -->
+          <div class="app-head">
+            <div style="display:flex;align-items:center;gap:6px">
+              <strong>PHOTOBOOTH</strong>
+              <span class="badge" id="m-count" style="font-size:10px;padding:1px 6px">0/4</span>
+            </div>
+            <div style="display:flex;gap:5px">
+              <button class="app-pill on" id="m-mirror">Lật gương</button>
+              <button class="app-pill" id="m-cam">Đổi cam</button>
+            </div>
+          </div>
+
+          <!-- 2. Dedicated Layout Bar (3 nút riêng) -->
+          <div class="layout-bar" id="m-layouts">
+            <button class="lay-btn" data-l="solo">1×1</button>
+            <button class="lay-btn" data-l="strip4">1×4</button>
+            <button class="lay-btn active" data-l="grid2x2">2×2</button>
+          </div>
+
+          <!-- 3. Live Stage -->
+          <div class="app-stage">
+            <div class="mock-frame l-grid2x2 pf-stars" id="m-frame">
+              <div class="mock-slots" id="m-slots"></div>
+              <div class="mock-date">DECEMBER 26</div>
+            </div>
+          </div>
+
+          <!-- 4. Bottom 2-Tab Panel (Khung / Màu) -->
+          <div class="app-panel">
+            <div class="app-tabs">
+              <button class="app-tab active" data-t="frame">Khung ảnh (6)</button>
+              <button class="app-tab" data-t="filter">Bộ lọc màu (4)</button>
+            </div>
+            <div class="app-chips" id="m-chips"></div>
+          </div>
+
+          <!-- 5. Shutter Bar -->
+          <div class="app-shutter">
+            <button class="app-pill" id="m-reset" style="min-width:62px;padding:7px 10px">Xóa</button>
+            <button class="shutter-circle" id="m-shoot" title="Bấm để giả lập chụp"></button>
+            <button class="app-pill on" id="m-date" style="min-width:68px;padding:7px 10px">Ngày: BẬT</button>
+          </div>
+
+          <!-- Simulated AirDrop Modal -->
+          <div class="mock-modal" id="m-modal">
+            <div class="mock-sheet">
+              <div style="font-size:11px;color:#98989d">Ảnh đã sẵn sàng</div>
+              <div style="font-size:15px;font-weight:700;margin:2px 0 10px">Lưu vào Album ảnh</div>
+              <div style="background:#09090b;border-radius:12px;padding:16px;margin-bottom:12px;font-size:12px;color:#a1a1aa">
+                [ Preview Ảnh Thành Phẩm PNG ]
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn" id="m-close" style="flex:1">Chụp lại</button>
+                <button class="btn btn-primary" id="m-save" style="flex:1;background:#0a84ff;color:#fff;border-color:#0a84ff">Lưu ảnh</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D. FEATURE SPECIFICATION -->
+  <section id="sec-d">
+    <div class="sec-head">
+      <h2><span class="sec-code">D</span> Feature Specification</h2>
+      <span class="sec-sub">Bấm vào từng tính năng để mở bảng đặc tả 10 tiêu chí</span>
+    </div>
+
+    <details open>
+      <summary><span>1. Thanh chọn Bố cục độc lập (1×1 · 1×4 · 2×2)</span><span class="tag t-conf">CONFIRMED</span></summary>
+      <table class="spec-table">
+        <tr><th>Mục đích</th><td>Đưa lựa chọn bố cục lên vị trí ưu tiên cao nhất, đổi nhanh trong 1 chạm.</td></tr>
+        <tr><th>Kịch bản</th><td>Người dùng chạm nút <code>1×1</code>, <code>1×4</code> hoặc <code>2×2</code> ngay dưới Header.</td></tr>
+        <tr><th>Input / Logic</th><td>Click button → cập nhật <code>state.layout</code>, reset mảng <code>shots[]</code>, tính lại tỷ lệ khung &amp; số ô lưới.</td></tr>
+        <tr><th>Output / Hành vi</th><td>Khung ảnh ở giữa co giãn mượt để nằm trọn màn hình; ô số 1 bật Live Camera, các ô còn lại hiện đen đánh số.</td></tr>
+        <tr><th>Lỗi &amp; Nghiệm thu</th><td>Khóa nút khi đang chụp đếm ngược; không bao giờ đẩy thanh điều khiển xuống gây cuộn trang.</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span>2. Bộ 6 Khung Pattern tối giản</span><span class="tag t-conf">CONFIRMED</span></summary>
+      <table class="spec-table">
+        <tr><th>Mục đích</th><td>Tạo thẩm mỹ photobooth Hàn Quốc / Y2K mà không cần tải ảnh ngoài nặng máy.</td></tr>
+        <tr><th>Danh sách</th><td><code>Star Y2K</code>, <code>Gingham Blue</code>, <code>35mm Film</code>, <code>Chấm bi to</code>, <code>Caro Matcha</code>, <code>Tim random</code>.</td></tr>
+        <tr><th>Logic xử lý</th><td>Mỗi pattern được vẽ bằng 1 hàm Canvas tile dùng chung cho cả <code>background-image</code> (Preview) và <code>createPattern</code> (Export).</td></tr>
+        <tr><th>Nghiệm thu</th><td>Đổi khung lập tức đổi màu/họa tiết trên màn hình; file PNG xuất ra khớp 100% tỷ lệ pattern đã xem trước.</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span>3. Bộ 4 Bộ lọc màu sạch (iPhone · Soft B&amp;W · Haru Cool · Retro CCD)</span><span class="tag t-conf">CONFIRMED</span></summary>
+      <table class="spec-table">
+        <tr><th>Mục đích</th><td>Cung cấp 4 tone màu dễ dùng, nịnh da, không giả màu và chạy mượt 60fps trên iPhone.</td></tr>
+        <tr><th>Logic xử lý</th><td>Dùng CSS Filter nhẹ trên thẻ <code>&lt;video&gt;</code> khi xem trước kết hợp <code>ctx.filter</code> + grain nhẹ (cho Retro CCD) khi chụp ra Canvas.</td></tr>
+        <tr><th>Nghiệm thu</th><td>Chuyển màu tức thì không giật lag; ảnh lưu về khớp tone với lúc ngắm trên camera.</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span>4. Chụp liên tiếp, Lật gương, Đổi cam &amp; Bật/Tắt ngày</span><span class="tag t-conf">CONFIRMED</span></summary>
+      <table class="spec-table">
+        <tr><th>Luồng chụp</th><td>Bấm nút chụp → đếm ngược 3–2–1 → nháy flash trắng → lưu frame vào ô hiện tại → chuyển sang ô kế tiếp đến khi đủ.</td></tr>
+        <tr><th>Lật gương / Ngày</th><td>Toggle <code>scaleX(-1)</code> cho cam trước; toggle hiển thị dòng ngày tiếng Anh (VD: <code>DECEMBER 26</code>) ở chân khung.</td></tr>
+        <tr><th>Xử lý lỗi</th><td>Nếu Safari từ chối quyền camera → hiện thông báo hướng dẫn bật quyền camera trong Cài đặt.</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span>5. Giao diện lưu ảnh kiểu AirDrop</span><span class="tag t-conf">CONFIRMED</span></summary>
+      <table class="spec-table">
+        <tr><th>Mục đích</th><td>Tạo trải nghiệm nhận ảnh quen thuộc, cao cấp như nhận file AirDrop trên iOS.</td></tr>
+        <tr><th>Logic / Output</th><td>Chụp đủ số tấm → render Canvas full-res → mở bottom sheet kính mờ → bấm <strong>Lưu ảnh</strong> gọi <code>navigator.share({files})</code> (fallback <code>&lt;a download&gt;</code>).</td></tr>
+      </table>
+    </details>
+  </section>
+
+  <!-- E. INTERACTION & ANIMATION BLUEPRINT -->
+  <section id="sec-e">
+    <div class="sec-head">
+      <h2><span class="sec-code">E</span> Interaction &amp; Animation Blueprint</h2>
+      <span class="sec-sub">Các trạng thái tương tác tinh gọn, không hiệu ứng thừa</span>
+    </div>
+    <div class="grid-4">
+      <div class="card">
+        <h3>Countdown &amp; Flash</h3>
+        <p>Số đếm <code>3 → 2 → 1</code> lớn ở tâm màn hình kèm nháy flash trắng <code>110ms</code> tạo cảm giác bấm máy thật.</p>
+      </div>
+      <div class="card">
+        <h3>Slot Progression</h3>
+        <p>Chụp xong ô 1 lập tức khóa ảnh vừa chụp vào ô 1 và chuyển luồng Live Camera sang ô 2.</p>
+      </div>
+      <div class="card">
+        <h3>AirDrop Pop-up</h3>
+        <p>Trượt nhẹ <code>translateY(32px) → 0</code> trong <code>220ms ease-out</code> trên nền kính mờ <code>backdrop-filter: blur(16px)</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Zero-Scroll Lock</h3>
+        <p>Khóa <code>height: 100dvh; overflow: hidden</code> + <code>env(safe-area-inset)</code> để không bị thanh Safari che nút chụp.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- F. VISUAL DESIGN SYSTEM -->
+  <section id="sec-f">
+    <div class="sec-head">
+      <h2><span class="sec-code">F</span> Visual Design System</h2>
+      <span class="sec-sub">Dark Studio UI để tôn màu khung ảnh và làn da người chụp</span>
+    </div>
+    <div class="grid-3">
+      <div class="swatch"><div class="sw-box" style="background:#0d0d0f"></div><div><strong>Studio Black</strong><div style="font-size:11px;color:var(--muted)">#0D0D0F · App Background</div></div></div>
+      <div class="swatch"><div class="sw-box" style="background:#16161a"></div><div><strong>Control Surface</strong><div style="font-size:11px;color:var(--muted)">#16161A · Layout Bar &amp; Panel</div></div></div>
+      <div class="swatch"><div class="sw-box" style="background:#ffffff"></div><div><strong>Active Pure</strong><div style="font-size:11px;color:var(--muted)">#FFFFFF · Selected Chip / Shutter</div></div></div>
+      <div class="swatch"><div class="sw-box" style="background:#0a84ff"></div><div><strong>iOS Action Blue</strong><div style="font-size:11px;color:var(--muted)">#0A84FF · AirDrop Save Button</div></div></div>
+      <div class="swatch"><div class="sw-box" style="background:#3a271f"></div><div><strong>Espresso Brown</strong><div style="font-size:11px;color:var(--muted)">#3A271F · Star Y2K Frame</div></div></div>
+      <div class="swatch"><div class="sw-box" style="background:#fef6d8"></div><div><strong>Butter Cream</strong><div style="font-size:11px;color:var(--muted)">#FEF6D8 · Polka Frame</div></div></div>
+    </div>
+  </section>
+
+  <!-- G. ASSET & MEDIA SPECIFICATION -->
+  <section id="sec-g">
+    <div class="sec-head">
+      <h2><span class="sec-code">G</span> Asset &amp; Media Specification</h2>
+      <span class="sec-sub">100% tài nguyên sinh bằng code (0 ảnh ngoài, 0 KB tải thêm)</span>
+    </div>
+    <div class="tbl-wrap">
+      <table class="data">
+        <thead><tr><th>Asset</th><th>Loại</th><th>Vị trí</th><th>Kích thước / Tỷ lệ</th><th>Định dạng</th></tr></thead>
+        <tbody>
+          <tr><td>6 Frame Patterns</td><td>Procedural Tile</td><td>Nền khung Preview &amp; Export</td><td>64×64 đến 160×160 px</td><td>Offscreen Canvas</td></tr>
+          <tr><td>35mm Sprockets</td><td>Vector / Rect</td><td>2 lề khung 35mm Film</td><td>Tự co theo <code>sidePad</code></td><td>CSS + Canvas</td></tr>
+          <tr><td>CCD Film Grain</td><td>Noise Tile</td><td>Lớp phủ filter Retro CCD</td><td>96×96 px lặp lại</td><td>Canvas ImageData</td></tr>
+          <tr><td>Output Strip</td><td>Ảnh thành phẩm</td><td>AirDrop Modal &amp; Album</td><td>600–1200 px (PNG 95%)</td><td>Blob / PNG</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- H. USER FLOW & BUSINESS LOGIC -->
+  <section id="sec-h">
+    <div class="sec-head">
+      <h2><span class="sec-code">H</span> User Flow &amp; Business Logic</h2>
+      <span class="sec-sub">Hành trình khép kín trong chưa đầy 15 giây</span>
+    </div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><strong>1. Mở trang</strong>Cấp quyền Camera → Live ngay tại ô 01</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><strong>2. Chọn Bố cục</strong>Chạm thanh riêng <code>1×1 | 1×4 | 2×2</code></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><strong>3. Chọn Style</strong>Đổi 6 Khung / 4 Màu / Bật-Tắt ngày</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><strong>4. Chụp liên tiếp</strong>Đếm 3-2-1 → Flash → Tự sang ô tiếp</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><strong>5. AirDrop Save</strong>Xem ảnh → Lưu vào Album hoặc Chụp lại</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- I. TECHNICAL ARCHITECTURE -->
+  <section id="sec-i">
+    <div class="sec-head">
+      <h2><span class="sec-code">I</span> Technical Architecture</h2>
+      <span class="sec-sub">Gọn nhẹ, dễ bảo trì, tối ưu cho Safari iOS</span>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Stack đã chốt <span class="tag t-conf">CONFIRMED</span></h3>
+        <ul>
+          <li><strong>Frontend:</strong> Single-file HTML5 + CSS3 + Vanilla JS (không framework, không build step).</li>
+          <li><strong>Hosting:</strong> GitHub Pages (HTTPS bắt buộc để Safari mở <code>getUserMedia</code>).</li>
+          <li><strong>Export:</strong> HTML5 Canvas 2D + <code>canvas.toBlob()</code> + Web Share API.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Đề xuất kỹ thuật <span class="tag t-prop">PROPOSED</span></h3>
+        <ul>
+          <li>Dùng trực tiếp thẻ <code>&lt;video&gt;</code> + CSS filter cho 4 bộ lọc sạch (giữ 60fps mượt tuyệt đối và tiết kiệm pin iPhone hơn vòng lặp pixel).</li>
+          <li>Giữ mảng cấu hình <code>LAYOUTS</code>, <code>FRAMES</code>, <code>FILTERS</code> tách bạch ở đầu thẻ <code>&lt;script&gt;</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- J. IMPLEMENTATION ROADMAP -->
+  <section id="sec-j">
+    <div class="sec-head">
+      <h2><span class="sec-code">J</span> Implementation Roadmap</h2>
+      <span class="sec-sub">Triển khai ngay trong 1 lượt sau khi bạn duyệt Blueprint này</span>
+    </div>
+    <div class="grid-4">
+      <div class="card"><h3>Phase 1 · Shell</h3><p>Khung <code>100dvh</code>, Header, thanh Bố cục 3 nút cố định, panel 2 tab.</p></div>
+      <div class="card"><h3>Phase 2 · Camera</h3><p>Kết nối <code>getUserMedia</code>, Lật gương, Đổi cam, đếm ngược 3-2-1 &amp; Flash.</p></div>
+      <div class="card"><h3>Phase 3 · Render</h3><p>Đồng bộ 6 pattern tile + 4 filter + Ngày tiếng Anh lên Canvas xuất PNG.</p></div>
+      <div class="card"><h3>Phase 4 · Polish</h3><p>Test thực tế trên Safari iPhone, kiểm tra AirDrop Share Sheet &amp; độ nét ảnh.</p></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// Sitemap interactive detail
+document.querySelectorAll('#sitemap-nodes .node').forEach(n => {
+  n.onclick = () => {
+    document.querySelectorAll('#sitemap-nodes .node').forEach(x => x.classList.remove('active'));
+    n.classList.add('active');
+    document.getElementById('node-detail').textContent = n.dataset.info;
+  };
+});
+
+// Viewport switcher
+document.querySelectorAll('.vp-btns .btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.vp-btns .btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    const shell = document.getElementById('device-shell');
+    shell.className = 'device ' + b.dataset.vp;
+  };
+});
+
+// Interactive Mockup Logic
+const M_FRAMES = [
+  { id:'stars',   name:'Star Y2K',    cls:'pf-stars' },
+  { id:'gingham', name:'Gingham',     cls:'pf-gingham' },
+  { id:'film',    name:'35mm Film',   cls:'pf-film' },
+  { id:'polka',   name:'Chấm bi to',  cls:'pf-polka' },
+  { id:'matcha',  name:'Caro Matcha', cls:'pf-matcha' },
+  { id:'hearts',  name:'Tim random',  cls:'pf-hearts' }
+];
+const M_FILTERS = [
+  { id:'iphone', name:'iPhone',    cls:'flt-iphone' },
+  { id:'softbw', name:'Soft B&W',  cls:'flt-softbw' },
+  { id:'haru',   name:'Haru Cool', cls:'flt-haru' },
+  { id:'ccd',    name:'Retro CCD', cls:'flt-ccd' }
+];
+const M_LAYOUTS = {
+  solo:    { cols:1, rows:1, cls:'l-solo' },
+  strip4:  { cols:1, rows:4, cls:'l-strip4' },
+  grid2x2: { cols:2, rows:2, cls:'l-grid2x2' }
+};
+
+let mState = { layout:'grid2x2', tab:'frame', frame:M_FRAMES[0], filter:M_FILTERS[0], shots:0, showDate:true };
+
+const mFrame = document.getElementById('m-frame');
+const mSlots = document.getElementById('m-slots');
+const mChips = document.getElementById('m-chips');
+const mCount = document.getElementById('m-count');
+const mModal = document.getElementById('m-modal');
+
+function renderMockStage() {
+  const lay = M_LAYOUTS[mState.layout];
+  const total = lay.cols * lay.rows;
+  mFrame.className = `mock-frame ${lay.cls} ${mState.frame.cls} ${mState.showDate ? '' : 'hide-d'}`;
+  mSlots.style.gridTemplateColumns = `repeat(${lay.cols},1fr)`;
+  mSlots.style.gridTemplateRows = `repeat(${lay.rows},1fr)`;
+  mSlots.innerHTML = '';
+  mCount.textContent = `${mState.shots}/${total}`;
+
+  const activeIdx = Math.min(mState.shots, total - 1);
+  for (let i = 0; i < total; i++) {
+    const s = document.createElement('div');
+    s.className = 'mock-slot ' + mState.filter.cls;
+    if (i < mState.shots) s.classList.add('shot');
+    else if (i === activeIdx) s.classList.add('live');
+    else s.innerHTML = `<span>0${i+1}</span>`;
+    mSlots.appendChild(s);
+  }
+}
+
+function renderMockChips() {
+  mChips.innerHTML = '';
+  const list = mState.tab === 'frame' ? M_FRAMES : M_FILTERS;
+  list.forEach(item => {
+    const b = document.createElement('button');
+    const isAct = (mState.tab === 'frame' ? mState.frame.id : mState.filter.id) === item.id;
+    b.className = 'app-chip' + (isAct ? ' active' : '');
+    b.textContent = item.name;
+    b.onclick = () => {
+      if (mState.tab === 'frame') mState.frame = item;
+      else mState.filter = item;
+      renderMockChips(); renderMockStage();
+    };
+    mChips.appendChild(b);
+  });
+}
+
+document.querySelectorAll('#m-layouts .lay-btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#m-layouts .lay-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    mState.layout = b.dataset.l;
+    mState.shots = 0;
+    renderMockStage();
+  };
+});
+document.querySelectorAll('.app-tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.app-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    mState.tab = t.dataset.t;
+    renderMockChips();
+  };
+});
+document.getElementById('m-mirror').onclick = e => e.target.classList.toggle('on');
+document.getElementById('m-date').onclick = e => {
+  mState.showDate = !mState.showDate;
+  e.target.classList.toggle('on', mState.showDate);
+  e.target.textContent = mState.showDate ? 'Ngày: BẬT' : 'Ngày: TẮT';
+  renderMockStage();
+};
+document.getElementById('m-reset').onclick = () => { mState.shots = 0; renderMockStage(); };
+document.getElementById('m-shoot').onclick = () => {
+  const lay = M_LAYOUTS[mState.layout];
+  const total = lay.cols * lay.rows;
+  if (mState.shots < total) mState.shots++;
+  renderMockStage();
+  if (mState.shots >= total) setTimeout(() => mModal.classList.add('open'), 180);
+};
+document.getElementById('m-close').onclick = () => { mModal.classList.remove('open'); mState.shots = 0; renderMockStage(); };
+document.getElementById('m-save').onclick = () => { alert('Mô phỏng mở iOS AirDrop / Lưu vào Album ảnh!'); mModal.classList.remove('open'); };
+
+renderMockChips();
+renderMockStage();
+</script>
+</body>
+</html>
