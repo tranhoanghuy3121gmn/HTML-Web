@@ -2,48 +2,98 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mini Photobooth</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#111;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
-  header{width:100%;max-width:420px;display:flex;justify-content:space-between;align-items:center;padding:8px 0 12px}
-  header h1{font-size:17px;font-weight:600;letter-spacing:.3px}
-  .btn-icon{background:#222;border:1px solid #333;color:#fff;border-radius:20px;padding:6px 12px;font-size:13px;cursor:pointer}
-  .btn-icon.active{background:#fff;color:#000}
+  html,body{height:100dvh;width:100%;overflow:hidden;background:#0d0d0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
+  body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 6px) 12px calc(env(safe-area-inset-bottom) + 8px)}
 
-  .stage{position:relative;width:100%;max-width:420px;aspect-ratio:3/4;background:#000;border-radius:20px;overflow:hidden;border:1px solid #222}
-  video{width:100%;height:100%;object-fit:cover;transition:filter .2s}
-  .mirror{transform:scaleX(-1)}
-  #countdown{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:96px;font-weight:700;background:rgba(0,0,0,.25);text-shadow:0 4px 20px rgba(0,0,0,.6)}
-  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s}
-  #shot-badge{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);padding:4px 10px;border-radius:12px;font-size:12px;display:none}
+  /* Header */
+  header{width:100%;max-width:430px;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;padding-bottom:8px}
+  header h1{font-size:15px;font-weight:700;letter-spacing:1.2px}
+  .btn-pill{background:#1c1c1e;border:1px solid #2e2e32;color:#fff;border-radius:16px;padding:5px 11px;font-size:12px;font-weight:500;cursor:pointer}
+  .btn-pill.active{background:#fff;color:#000;border-color:#fff}
 
-  .panel{width:100%;max-width:420px;margin-top:12px}
-  .label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.8px;margin:8px 0 6px}
-  .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+  /* Live Photobooth Stage - co giãn tự động để không bao giờ cuộn */
+  .stage{flex:1 1 auto;width:100%;max-width:430px;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 0}
+  .frame-preview{
+    height:100%;max-width:100%;
+    padding:12px 12px 34px;
+    border-radius:6px;
+    position:relative;
+    display:flex;flex-direction:column;
+    box-shadow:0 12px 32px rgba(0,0,0,.55);
+    transition:background .2s,color .2s;
+  }
+  .frame-preview.aspect-strip{aspect-ratio:1/2.85}
+  .frame-preview.aspect-grid2x2{aspect-ratio:4/5}
+  .frame-preview.aspect-grid2x3{aspect-ratio:2/3}
+  .frame-preview.aspect-grid3x3{aspect-ratio:4/5}
+  .frame-preview.aspect-solo{aspect-ratio:4/5}
+
+  /* Các style khung họa tiết */
+  .frame-preview.style-stitch{outline:1.5px dashed rgba(139,94,52,.55);outline-offset:-6px}
+  .frame-preview.style-stars{
+    background-color:#3a271f !important;
+    background-image:
+      radial-gradient(#e5e7eb 1.4px, transparent 1.4px),
+      radial-gradient(#d4d4d8 1px, transparent 1px);
+    background-size:28px 28px;
+    background-position:0 0,14px 14px;
+  }
+  .frame-preview.style-news{
+    background-color:#e5e3dc !important;
+    background-image:repeating-linear-gradient(0deg, rgba(0,0,0,.04) 0px, rgba(0,0,0,.04) 1px, transparent 1px, transparent 7px);
+    border:1px solid #b5b2a8;
+  }
+
+  .slots{flex:1 1 auto;min-height:0;display:grid;gap:6px;width:100%}
+  .slot{position:relative;background:#111;border-radius:2px;overflow:hidden;width:100%;height:100%}
+  .slot video,.slot img{width:100%;height:100%;object-fit:cover;display:block}
+  .slot video.mirror{transform:scaleX(-1)}
+  .slot .blur-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transform:scale(1.12);filter:blur(7px);transition:opacity .2s}
+  .slot .blur-layer.on{opacity:.38}
+  .slot .blur-layer.mirror{transform:scale(-1.12,1.12)}
+  .slot .slot-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#444;font-weight:600}
+
+  .frame-footer{position:absolute;left:0;right:0;bottom:6px;height:24px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:1.2px}
+  .snoopy-mini{width:22px;height:22px;display:none}
+  .frame-preview.style-snoopy .snoopy-mini{display:block}
+
+  #countdown{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:92px;font-weight:800;color:#fff;text-shadow:0 6px 28px rgba(0,0,0,.75);pointer-events:none;z-index:20}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s;z-index:30}
+
+  /* Controls Panel (gọn cố định ở đáy) */
+  .controls{flex:0 0 auto;width:100%;max-width:430px;background:#161618;border:1px solid #26262a;border-radius:20px;padding:8px 10px 10px;margin-top:8px}
+  .tabs{display:flex;gap:4px;margin-bottom:8px;background:#0f0f11;padding:3px;border-radius:12px}
+  .tab{flex:1;background:transparent;border:none;color:#8e8e93;font-size:12px;font-weight:600;padding:5px 0;border-radius:9px;cursor:pointer}
+  .tab.active{background:#2c2c2e;color:#fff}
+
+  .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .row::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;background:#1c1c1e;border:1px solid #2c2c2e;color:#ddd;padding:7px 12px;border-radius:16px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .chip{flex:0 0 auto;background:#222225;border:1px solid #323236;color:#e5e5ea;padding:6px 11px;border-radius:14px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px}
   .chip.active{background:#fff;color:#000;border-color:#fff;font-weight:600}
-  .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.3)}
+  .dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(128,128,128,.5)}
 
-  .shutter-wrap{width:100%;max-width:420px;display:flex;justify-content:center;align-items:center;gap:18px;margin:14px 0 10px}
-  #btn-shoot{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px;cursor:pointer}
+  .shutter-bar{flex:0 0 auto;width:100%;max-width:430px;display:flex;justify-content:center;align-items:center;gap:24px;padding-top:10px}
+  #btn-shoot{width:62px;height:62px;border-radius:50%;border:3.5px solid #fff;background:transparent;padding:4px;cursor:pointer}
   #btn-shoot::after{content:"";display:block;width:100%;height:100%;background:#fff;border-radius:50%;transition:transform .1s}
   #btn-shoot:active::after{transform:scale(.88)}
   #btn-shoot:disabled{opacity:.4}
+  .side-btn{width:42px;height:42px;border-radius:50%;background:#1c1c1e;border:1px solid #2e2e32;color:#fff;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 
   /* AirDrop-style Save Modal */
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:16px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:14px}
   .modal.open{display:flex}
-  .sheet{width:100%;max-width:380px;background:rgba(28,28,30,.92);border:1px solid rgba(255,255,255,.15);border-radius:28px;padding:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:pop .25s ease-out}
-  @keyframes pop{from{transform:translateY(40px) scale(.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
-  .sheet-head{font-size:13px;color:#aaa;margin-bottom:4px}
-  .sheet-title{font-size:17px;font-weight:600;margin-bottom:14px}
-  .preview-box{background:#000;border-radius:16px;padding:10px;max-height:52vh;overflow:auto;display:flex;justify-content:center;margin-bottom:16px}
-  #result-img{max-width:100%;max-height:48vh;border-radius:6px}
-  .sheet-actions{display:flex;gap:10px}
-  .sheet-btn{flex:1;padding:13px;border-radius:14px;border:none;font-size:15px;font-weight:600;cursor:pointer}
+  .sheet{width:100%;max-width:380px;background:rgba(28,28,30,.94);border:1px solid rgba(255,255,255,.15);border-radius:26px;padding:16px;text-align:center;animation:pop .22s ease-out}
+  @keyframes pop{from{transform:translateY(36px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .sheet-head{font-size:12px;color:#98989d}
+  .sheet-title{font-size:16px;font-weight:700;margin:2px 0 12px}
+  .preview-box{background:#000;border-radius:14px;padding:8px;max-height:54dvh;display:flex;justify-content:center;margin-bottom:12px}
+  #result-img{max-width:100%;max-height:50dvh;border-radius:4px;object-fit:contain}
+  .sheet-actions{display:flex;gap:8px}
+  .sheet-btn{flex:1;padding:12px;border-radius:13px;border:none;font-size:14px;font-weight:600;cursor:pointer}
   .btn-cancel{background:#3a3a3c;color:#fff}
   .btn-save{background:#0a84ff;color:#fff}
 </style>
@@ -53,41 +103,52 @@
 <header>
   <h1>PHOTOBOOTH</h1>
   <div style="display:flex;gap:6px">
-    <button class="btn-icon active" id="btn-mirror">Lật gương</button>
-    <button class="btn-icon" id="btn-switch">Đổi cam</button>
+    <button class="btn-pill active" id="btn-mirror">Lật gương</button>
+    <button class="btn-pill" id="btn-switch">Đổi cam</button>
   </div>
 </header>
 
 <div class="stage">
-  <video id="video" class="mirror" autoplay playsinline muted></video>
-  <div id="shot-badge">0 / 4</div>
-  <div id="countdown">3</div>
-  <div id="flash"></div>
+  <div class="frame-preview aspect-strip" id="frame-preview" style="background:#fff;color:#222">
+    <div class="slots" id="slots"></div>
+    <div class="frame-footer" id="frame-footer">
+      <!-- Snoopy SVG nhỏ xinh tối giản -->
+      <svg class="snoopy-mini" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 32c0-11 7-18 17-18 8 0 14 5 14 12 0 4-3 7-7 7h-3v10c0 3-2 5-5 5h-5c-3 0-5-2-5-5v-3c-4 0-6-3-6-8z" fill="#fff" stroke="#18181b" stroke-width="3.2" stroke-linejoin="round"/>
+        <ellipse cx="26" cy="30" rx="5.5" ry="9" transform="rotate(-14 26 30)" fill="#18181b"/>
+        <circle cx="48" cy="24" r="3" fill="#18181b"/>
+        <circle cx="38" cy="23" r="1.8" fill="#18181b"/>
+        <path d="M35 31c2 1.2 5 1 7-.5" stroke="#18181b" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span id="frame-label">PHOTOBOOTH</span>
+    </div>
+  </div>
 </div>
 
-<div class="panel">
-  <div class="label">Bố cục</div>
-  <div class="row" id="layout-row"></div>
-
-  <div class="label">Khung ảnh</div>
-  <div class="row" id="frame-row"></div>
-
-  <div class="label">Bộ lọc màu</div>
-  <div class="row" id="filter-row"></div>
+<div class="controls">
+  <div class="tabs">
+    <button class="tab active" data-tab="layout">Bố cục</button>
+    <button class="tab" data-tab="frame">Khung ảnh</button>
+    <button class="tab" data-tab="filter">Bộ lọc màu</button>
+  </div>
+  <div class="row" id="opt-row"></div>
 </div>
 
-<div class="shutter-wrap">
+<div class="shutter-bar">
+  <button class="side-btn" id="btn-reset" title="Xóa chụp lại">Xóa</button>
   <button id="btn-shoot" aria-label="Chụp ảnh"></button>
+  <div style="width:42px;text-align:center;font-size:12px;color:#8e8e93" id="shot-count">0/4</div>
 </div>
+
+<div id="countdown">3</div>
+<div id="flash"></div>
 
 <!-- AirDrop Save Sheet -->
 <div class="modal" id="modal">
   <div class="sheet">
     <div class="sheet-head">Ảnh đã sẵn sàng</div>
     <div class="sheet-title">Lưu vào Album ảnh</div>
-    <div class="preview-box">
-      <img id="result-img" alt="Photobooth result">
-    </div>
+    <div class="preview-box"><img id="result-img" alt="Result"></div>
     <div class="sheet-actions">
       <button class="sheet-btn btn-cancel" id="btn-close">Chụp lại</button>
       <button class="sheet-btn btn-save" id="btn-save">Lưu ảnh</button>
@@ -96,75 +157,157 @@
 </div>
 
 <canvas id="canvas" style="display:none"></canvas>
+<video id="video-live" autoplay playsinline muted style="display:none"></video>
 
 <script>
 // === DỄ THÊM KHUNG MỚI TẠI ĐÂY ===
 const FRAMES = [
-  { id: 'white',  name: 'Trắng',      bg: '#ffffff', text: '#222222', label: 'PHOTOBOOTH' },
-  { id: 'cream',  name: 'Kem sữa',    bg: '#f6efe4', text: '#5c4d3c', label: 'DAILY MEMORY' },
-  { id: 'matcha', name: 'Xanh bơ',    bg: '#dfe8d6', text: '#3b4b32', label: 'SOFT MOMENT' },
-  { id: 'sky',    name: 'Haru Blue',  bg: '#dbeafe', text: '#1e3a5f', label: 'HARU FILM' },
-  { id: 'silver', name: 'Y2K Bạc',    bg: '#d4d4d8', text: '#18181b', label: 'CCD • 2026' },
-  { id: 'black',  name: 'Đen nhám',   bg: '#18181b', text: '#e4e4e7', label: 'MONO STUDIO' }
+  { id:'snoopy', name:'Snoopy Cute', bg:'#fbfaf5', text:'#18181b', label:'SNOOPY • DAILY', style:'style-snoopy' },
+  { id:'white',  name:'Trắng',       bg:'#ffffff', text:'#222222', label:'PHOTOBOOTH',     style:'' },
+  { id:'stitch', name:'Kem chỉ khâu',bg:'#f3eadc', text:'#6b4423', label:'BREAD & CO.',    style:'style-stitch' },
+  { id:'stars',  name:'Star Brown',  bg:'#3a271f', text:'#f4f4f5', label:'★ Y2K STUDIO ★', style:'style-stars' },
+  { id:'news',   name:'Báo cũ',      bg:'#e5e3dc', text:'#27272a', label:'DAILY NEWS',     style:'style-news' },
+  { id:'sky',    name:'Haru Blue',   bg:'#dbeafe', text:'#1e3a5f', label:'HARU FILM',      style:'' },
+  { id:'black',  name:'Đen nhám',    bg:'#18181b', text:'#e4e4e7', label:'MONO STUDIO',    style:'' }
 ];
 
 const LAYOUTS = [
-  { id: 'strip4', name: 'Dọc 1×4',  cols: 1, rows: 4, w: 600, h: 1800 },
-  { id: 'grid2x2', name: 'Lưới 2×2', cols: 2, rows: 2, w: 1200, h: 1500 },
-  { id: 'polaroid', name: 'Polaroid', cols: 1, rows: 1, w: 900, h: 1100 }
+  { id:'strip4',  name:'Dọc 1×4',  cols:1, rows:4, w:600,  h:1720, cls:'aspect-strip' },
+  { id:'grid2x2', name:'Lưới 2×2', cols:2, rows:2, w:1200, h:1500, cls:'aspect-grid2x2' },
+  { id:'grid2x3', name:'Lưới 2×3', cols:2, rows:3, w:1200, h:1800, cls:'aspect-grid2x3' },
+  { id:'grid3x3', name:'Lưới 3×3', cols:3, rows:3, w:1200, h:1500, cls:'aspect-grid3x3' },
+  { id:'solo',    name:'1 Tấm',    cols:1, rows:1, w:960,  h:1200, cls:'aspect-solo' }
 ];
 
+// Filter tham khảo Instagram & ảnh studio
 const FILTERS = [
-  { id: 'natural', name: 'iPhone',     css: 'contrast(1.03) saturate(1.05)' },
-  { id: 'haru',    name: 'Haru Cool',  css: 'brightness(1.06) contrast(0.98) saturate(0.92) hue-rotate(-6deg)' },
-  { id: 'retro',   name: 'Retro CCD',  css: 'contrast(1.08) brightness(0.98) saturate(0.85) sepia(0.18)' },
-  { id: 'warm',    name: 'Film Ấm',    css: 'contrast(1.05) brightness(1.02) saturate(1.12) sepia(0.12)' },
-  { id: 'bw',      name: 'B&W Mono',   css: 'grayscale(1) contrast(1.22) brightness(1.02)' }
+  { id:'natural', name:'iPhone',        css:'contrast(1.03) saturate(1.04)', zoom:false },
+  { id:'rio',     name:'Rio de Janeiro',css:'brightness(1.07) contrast(1.14) saturate(1.42) sepia(0.16) hue-rotate(-8deg)', zoom:false },
+  { id:'vivid',   name:'Rực rỡ',        css:'brightness(1.05) contrast(1.16) saturate(1.48)', zoom:false },
+  { id:'zoom',    name:'Zoom Blur',     css:'contrast(1.08) saturate(1.12) brightness(1.04)', zoom:true },
+  { id:'warm',    name:'Warm Flash',    css:'brightness(0.98) contrast(1.08) saturate(0.92) sepia(0.24)', zoom:false },
+  { id:'softbw',  name:'Soft B&W',      css:'grayscale(1) contrast(1.15) brightness(1.04)', zoom:false },
+  { id:'haru',    name:'Haru Cool',     css:'brightness(1.06) contrast(0.97) saturate(0.90) hue-rotate(-6deg)', zoom:false },
+  { id:'ccd',     name:'Retro CCD',     css:'contrast(1.1) brightness(0.97) saturate(0.84) sepia(0.2)', zoom:false }
 ];
 
-let state = { layout: LAYOUTS[0], frame: FRAMES[0], filter: FILTERS[0], mirror: true, facing: 'user', shooting: false };
+let state = { tab:'layout', layout:LAYOUTS[0], frame:FRAMES[0], filter:FILTERS[0], mirror:true, facing:'user', shooting:false };
 let stream = null, shots = [], lastBlob = null;
 
-const video = document.getElementById('video');
-const canvas = document.getElementById('canvas');
+const liveSource = document.getElementById('video-live');
+const slotsEl = document.getElementById('slots');
+const framePreview = document.getElementById('frame-preview');
+const frameLabel = document.getElementById('frame-label');
+const optRow = document.getElementById('opt-row');
+const shotCountEl = document.getElementById('shot-count');
 const countdownEl = document.getElementById('countdown');
 const flashEl = document.getElementById('flash');
-const badgeEl = document.getElementById('shot-badge');
 const btnShoot = document.getElementById('btn-shoot');
 const modal = document.getElementById('modal');
 const resultImg = document.getElementById('result-img');
+const canvas = document.getElementById('canvas');
 
-function renderChips() {
-  const lr = document.getElementById('layout-row');
-  lr.innerHTML = '';
-  LAYOUTS.forEach(l => {
-    const b = document.createElement('button');
-    b.className = 'chip' + (state.layout.id === l.id ? ' active' : '');
-    b.textContent = l.name;
-    b.onclick = () => { state.layout = l; renderChips(); };
-    lr.appendChild(b);
-  });
-
-  const fr = document.getElementById('frame-row');
-  fr.innerHTML = '';
-  FRAMES.forEach(f => {
-    const b = document.createElement('button');
-    b.className = 'chip' + (state.frame.id === f.id ? ' active' : '');
-    b.innerHTML = `<span class="dot" style="background:${f.bg}"></span>${f.name}`;
-    b.onclick = () => { state.frame = f; renderChips(); };
-    fr.appendChild(b);
-  });
-
-  const flr = document.getElementById('filter-row');
-  flr.innerHTML = '';
-  FILTERS.forEach(fl => {
-    const b = document.createElement('button');
-    b.className = 'chip' + (state.filter.id === fl.id ? ' active' : '');
-    b.textContent = fl.name;
-    b.onclick = () => { state.filter = fl; video.style.filter = fl.css; renderChips(); };
-    flr.appendChild(b);
-  });
+// Render thanh tùy chọn theo tab
+function renderOptions() {
+  optRow.innerHTML = '';
+  if (state.tab === 'layout') {
+    LAYOUTS.forEach(l => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (state.layout.id === l.id ? ' active' : '');
+      b.textContent = l.name;
+      b.onclick = () => {
+        if (state.shooting) return;
+        state.layout = l;
+        shots = [];
+        renderOptions();
+        renderStage();
+      };
+      optRow.appendChild(b);
+    });
+  } else if (state.tab === 'frame') {
+    FRAMES.forEach(f => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (state.frame.id === f.id ? ' active' : '');
+      b.innerHTML = `<span class="dot" style="background:${f.bg}"></span>${f.name}`;
+      b.onclick = () => { state.frame = f; renderOptions(); applyFrameStyle(); };
+      optRow.appendChild(b);
+    });
+  } else {
+    FILTERS.forEach(fl => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (state.filter.id === fl.id ? ' active' : '');
+      b.textContent = fl.name;
+      b.onclick = () => { state.filter = fl; renderOptions(); applyFilterToLive(); };
+      optRow.appendChild(b);
+    });
+  }
 }
+
+function applyFrameStyle() {
+  framePreview.className = `frame-preview ${state.layout.cls} ${state.frame.style}`;
+  framePreview.style.backgroundColor = state.frame.bg;
+  framePreview.style.color = state.frame.text;
+  frameLabel.textContent = state.frame.label;
+}
+
+function applyFilterToLive() {
+  const v = slotsEl.querySelector('video.main-live');
+  const bl = slotsEl.querySelector('video.blur-layer');
+  if (v) v.style.filter = state.filter.css;
+  if (bl) bl.classList.toggle('on', state.filter.zoom);
+}
+
+// Render live grid: ô hiện tại = camera live, ô đã chụp = ảnh, ô chưa chụp = đen
+function renderStage() {
+  applyFrameStyle();
+  const { cols, rows } = state.layout;
+  const total = cols * rows;
+  slotsEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  slotsEl.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  slotsEl.innerHTML = '';
+
+  const activeIdx = Math.min(shots.length, total - 1);
+  shotCountEl.textContent = `${shots.length}/${total}`;
+
+  for (let i = 0; i < total; i++) {
+    const div = document.createElement('div');
+    div.className = 'slot';
+
+    if (shots[i]) {
+      const img = document.createElement('img');
+      img.src = shots[i].dataUrl;
+      div.appendChild(img);
+    } else if (i === activeIdx) {
+      const v = document.createElement('video');
+      v.className = 'main-live' + (state.mirror ? ' mirror' : '');
+      v.autoplay = true; v.playsInline = true; v.muted = true;
+      v.srcObject = stream;
+      v.style.filter = state.filter.css;
+      div.appendChild(v);
+
+      const bl = document.createElement('video');
+      bl.className = 'blur-layer' + (state.mirror ? ' mirror' : '') + (state.filter.zoom ? ' on' : '');
+      bl.autoplay = true; bl.playsInline = true; bl.muted = true;
+      bl.srcObject = stream;
+      div.appendChild(bl);
+    } else {
+      const num = document.createElement('span');
+      num.className = 'slot-num';
+      num.textContent = i + 1;
+      div.appendChild(num);
+    }
+    slotsEl.appendChild(div);
+  }
+}
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    state.tab = t.dataset.tab;
+    renderOptions();
+  };
+});
 
 async function startCamera() {
   if (stream) stream.getTracks().forEach(t => t.stop());
@@ -173,50 +316,70 @@ async function startCamera() {
       video: { facingMode: state.facing, width: { ideal: 1280 }, height: { ideal: 960 } },
       audio: false
     });
-    video.srcObject = stream;
-    video.style.filter = state.filter.css;
+    liveSource.srcObject = stream;
+    renderStage();
   } catch (e) {
-    alert('Không mở được camera. Hãy kiểm tra quyền truy cập trên Safari/trình duyệt.');
+    alert('Không mở được camera. Hãy kiểm tra quyền truy cập trên Safari.');
   }
 }
 
 document.getElementById('btn-mirror').onclick = e => {
   state.mirror = !state.mirror;
   e.target.classList.toggle('active', state.mirror);
-  video.classList.toggle('mirror', state.mirror);
+  slotsEl.querySelectorAll('video').forEach(v => v.classList.toggle('mirror', state.mirror));
 };
 
 document.getElementById('btn-switch').onclick = () => {
   state.facing = state.facing === 'user' ? 'environment' : 'user';
   state.mirror = state.facing === 'user';
   document.getElementById('btn-mirror').classList.toggle('active', state.mirror);
-  video.classList.toggle('mirror', state.mirror);
   startCamera();
+};
+
+document.getElementById('btn-reset').onclick = () => {
+  if (state.shooting) return;
+  shots = [];
+  renderStage();
 };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function captureFrame() {
-  const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+function captureShot() {
+  const vw = liveSource.videoWidth || 640;
+  const vh = liveSource.videoHeight || 480;
   const c = document.createElement('canvas');
   c.width = vw; c.height = vh;
   const ctx = c.getContext('2d');
+
+  ctx.save();
   ctx.filter = state.filter.css;
   if (state.mirror) { ctx.translate(vw, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(video, 0, 0, vw, vh);
-  return c;
+  ctx.drawImage(liveSource, 0, 0, vw, vh);
+  ctx.restore();
+
+  // Hiệu ứng Zoom Blur nhẹ trên ảnh chụp
+  if (state.filter.zoom) {
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.filter = 'blur(8px)';
+    if (state.mirror) { ctx.translate(vw, 0); ctx.scale(-1, 1); }
+    const s = 1.09;
+    ctx.drawImage(liveSource, -(vw*(s-1))/2, -(vh*(s-1))/2, vw*s, vh*s);
+    ctx.restore();
+  }
+  return { canvas: c, dataUrl: c.toDataURL('image/jpeg', 0.85) };
 }
 
 async function startSession() {
   if (state.shooting) return;
+  const total = state.layout.cols * state.layout.rows;
+  if (shots.length >= total) shots = [];
+
   state.shooting = true;
   btnShoot.disabled = true;
-  shots = [];
-  const total = state.layout.cols * state.layout.rows;
-  badgeEl.style.display = 'block';
 
-  for (let i = 0; i < total; i++) {
-    badgeEl.textContent = `${i + 1} / ${total}`;
+  for (let i = shots.length; i < total; i++) {
+    renderStage();
     countdownEl.style.display = 'flex';
     for (let s = 3; s >= 1; s--) {
       countdownEl.textContent = s;
@@ -224,51 +387,99 @@ async function startSession() {
     }
     countdownEl.style.display = 'none';
     flashEl.style.opacity = '1';
-    shots.push(captureFrame());
-    await sleep(120);
+    shots.push(captureShot());
+    await sleep(110);
     flashEl.style.opacity = '0';
-    if (i < total - 1) await sleep(500);
+    renderStage();
+    if (i < total - 1) await sleep(420);
   }
 
-  badgeEl.style.display = 'none';
   buildResult();
   state.shooting = false;
   btnShoot.disabled = false;
 }
 
+// Vẽ bé Snoopy nhỏ lên canvas xuất file
+function drawSnoopyCanvas(ctx, x, y, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#18181b';
+  ctx.lineWidth = 3.2;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(18,32); ctx.bezierCurveTo(18,21,25,14,35,14);
+  ctx.bezierCurveTo(43,14,49,19,49,26); ctx.bezierCurveTo(49,30,46,33,42,33);
+  ctx.lineTo(39,33); ctx.lineTo(39,43); ctx.quadraticCurveTo(39,48,34,48);
+  ctx.lineTo(29,48); ctx.quadraticCurveTo(24,48,24,43); ctx.lineTo(24,40);
+  ctx.quadraticCurveTo(18,40,18,32); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#18181b';
+  ctx.beginPath(); ctx.ellipse(26,30,5.5,9,-0.24,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(48,24,3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(38,23,1.8,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(35,31); ctx.quadraticCurveTo(38.5,33,42,30.5); ctx.stroke();
+  ctx.restore();
+}
+
 function buildResult() {
   const { cols, rows, w, h } = state.layout;
-  const { bg, text, label } = state.frame;
-  const pad = 34, gap = 22, footerH = 120;
+  const { id, bg, text, label } = state.frame;
+  const pad = 34, gap = 20, footerH = 128;
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
 
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
+  // Họa tiết nền tương ứng
+  if (id === 'stars') {
+    ctx.fillStyle = '#e5e7eb';
+    for (let x = 24; x < w; x += 64) {
+      for (let y = 24; y < h; y += 64) {
+        ctx.font = '18px sans-serif';
+        ctx.fillText('★', x, y);
+      }
+    }
+  } else if (id === 'stitch') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(139,94,52,0.6)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 10]);
+    ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.restore();
+  } else if (id === 'news') {
+    ctx.fillStyle = 'rgba(0,0,0,0.045)';
+    for (let y = 0; y < h; y += 16) ctx.fillRect(0, y, w, 2);
+  }
+
   const cellW = (w - pad * 2 - gap * (cols - 1)) / cols;
   const cellH = (h - pad - footerH - gap * (rows - 1)) / rows;
 
-  shots.forEach((shot, idx) => {
+  shots.forEach((s, idx) => {
     const r = Math.floor(idx / cols), c = idx % cols;
     const dx = pad + c * (cellW + gap);
     const dy = pad + r * (cellH + gap);
-
-    // crop cover
-    const sr = shot.width / shot.height, dr = cellW / cellH;
-    let sx = 0, sy = 0, sw = shot.width, sh = shot.height;
-    if (sr > dr) { sw = shot.height * dr; sx = (shot.width - sw) / 2; }
-    else { sh = shot.width / dr; sy = (shot.height - sh) / 2; }
-    ctx.drawImage(shot, sx, sy, sw, sh, dx, dy, cellW, cellH);
+    const sr = s.canvas.width / s.canvas.height, dr = cellW / cellH;
+    let sx = 0, sy = 0, sw = s.canvas.width, sh = s.canvas.height;
+    if (sr > dr) { sw = s.canvas.height * dr; sx = (s.canvas.width - sw) / 2; }
+    else { sh = s.canvas.width / dr; sy = (s.canvas.height - sh) / 2; }
+    ctx.drawImage(s.canvas, sx, sy, sw, sh, dx, dy, cellW, cellH);
   });
 
-  const dateStr = new Date().toLocaleDateString('vi-VN');
+  // Footer
   ctx.fillStyle = text;
   ctx.textAlign = 'center';
+  const fy = h - footerH / 2;
+  if (id === 'snoopy') {
+    drawSnoopyCanvas(ctx, w / 2 - 145, fy - 32, 0.85);
+  }
   ctx.font = '700 28px -apple-system, BlinkMacSystemFont, sans-serif';
-  ctx.fillText(label, w / 2, h - footerH / 2 - 4);
+  ctx.fillText(label, id === 'snoopy' ? w / 2 + 22 : w / 2, fy - 2);
   ctx.font = '400 18px -apple-system, BlinkMacSystemFont, sans-serif';
-  ctx.fillText(dateStr, w / 2, h - footerH / 2 + 26);
+  ctx.fillText(new Date().toLocaleDateString('vi-VN'), id === 'snoopy' ? w / 2 + 22 : w / 2, fy + 26);
 
   canvas.toBlob(blob => {
     lastBlob = blob;
@@ -277,8 +488,8 @@ function buildResult() {
   }, 'image/png', 0.95);
 }
 
-document.getElementById('btn-shoot').onclick = startSession;
-document.getElementById('btn-close').onclick = () => modal.classList.remove('open');
+btnShoot.onclick = startSession;
+document.getElementById('btn-close').onclick = () => { modal.classList.remove('open'); shots = []; renderStage(); };
 
 document.getElementById('btn-save').onclick = async () => {
   if (!lastBlob) return;
@@ -292,7 +503,7 @@ document.getElementById('btn-save').onclick = async () => {
   a.click();
 };
 
-renderChips();
+renderOptions();
 startCamera();
 </script>
 </body>
