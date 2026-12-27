@@ -66,6 +66,7 @@
   .frame-preview.bordered-light .slot{box-shadow:0 0 0 calc(var(--u) * 4) #fff}
   .frame-preview.bordered-cream .slot{box-shadow:0 0 0 calc(var(--u) * 4) #fdf8e8}
   .frame-preview.bordered-dark .slot{box-shadow:0 0 0 calc(var(--u) * 3) rgba(255,255,255,.32)}
+  .frame-preview.bordered-subtle .slot{box-shadow:0 0 0 calc(var(--u) * 2) rgba(0,0,0,.08)}
 
   .slot video,.slot img{width:100%;height:100%;object-fit:cover;display:block}
   .slot video.mirror{transform:scaleX(-1)}
@@ -98,7 +99,7 @@
   .chip.active{background:#fff;color:#000;border-color:#fff;font-weight:700}
   .dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(128,128,128,.55);flex:0 0 auto}
 
-  /* Shutter Bar: Nút đỏ an toàn bên trái | Nút chụp ở giữa | Spacer cân đối bên phải */
+  /* Shutter Bar */
   .shutter-bar{flex:0 0 auto;width:100%;max-width:430px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 10px 0}
   .danger-trigger{
     justify-self:start;
@@ -123,7 +124,6 @@
   #btn-main:active::after{transform:scale(.88)}
   #btn-main:disabled{opacity:.4}
 
-  /* Morph thành nút Lưu ảnh khi chụp xong hết */
   #btn-main.ready-save{
     width:136px;height:48px;border-radius:24px;
     border:none;background:#0a84ff;padding:0 18px;
@@ -133,7 +133,7 @@
   #btn-main.ready-save::after{display:none}
   #btn-main.ready-save:active{transform:scale(.96)}
 
-  /* Action Sheet cho Chụp lại / Xóa hết */
+  /* Modals */
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
   .modal.open{display:flex}
   .modal.bottom{align-items:flex-end}
@@ -252,7 +252,6 @@
   <div class="row" id="opt-row"></div>
 </div>
 
-<!-- Thanh chụp: 1 nút đỏ gom Chụp lại/Xóa hết bên trái | Nút chụp chính giữa -->
 <div class="shutter-bar">
   <button class="danger-trigger" id="btn-manage" disabled aria-label="Chụp lại hoặc xóa ảnh">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -320,13 +319,15 @@ const LAYOUTS = [
   { id:'grid2x2', name:'2×2',          cols:2, rows:2, w:1200, pad:52, gap:26, slotH:1220, footerH:138 }
 ];
 
+// === 7 KHUNG (ĐÃ THÊM KHUNG TRẮNG TRƠN) ===
 const FRAMES = [
-  { id:'stars',       name:'Star Y2K',    dot:'#3a271f', bg:'#3a271f', text:'#e4e4e7', border:'bordered-dark',  kind:'std',  pattern:'stars' },
-  { id:'ginghamBlue', name:'Gingham',     dot:'#93c5fd', bg:'#ffffff', text:'#1e3a5f', border:'bordered-light', kind:'std',  pattern:'ginghamBlue' },
-  { id:'film',        name:'35mm Film',   dot:'#121214', bg:'#121214', text:'#f59e0b', border:'bordered-dark',  kind:'film' },
-  { id:'butterPolka', name:'Chấm bi to',  dot:'#f0c44d', bg:'#fef6d8', text:'#78350f', border:'bordered-cream', kind:'std',  pattern:'butterPolka' },
-  { id:'matchaPlaid', name:'Caro Matcha', dot:'#86ad72', bg:'#f4f8ef', text:'#2d4a22', border:'bordered-light', kind:'std',  pattern:'matchaPlaid' },
-  { id:'hearts',      name:'Trái tim',    dot:'#f472b6', bg:'#fff5f8', text:'#9d174d', border:'bordered-light', kind:'std',  pattern:'hearts' }
+  { id:'plainWhite',  name:'Trắng trơn',  dot:'#ffffff', bg:'#ffffff', text:'#18181b', border:'bordered-subtle', kind:'std' },
+  { id:'stars',       name:'Star Y2K',    dot:'#3a271f', bg:'#3a271f', text:'#e4e4e7', border:'bordered-dark',   kind:'std',  pattern:'stars' },
+  { id:'ginghamBlue', name:'Gingham',     dot:'#93c5fd', bg:'#ffffff', text:'#1e3a5f', border:'bordered-light',  kind:'std',  pattern:'ginghamBlue' },
+  { id:'film',        name:'35mm Film',   dot:'#121214', bg:'#121214', text:'#f59e0b', border:'bordered-dark',   kind:'film' },
+  { id:'butterPolka', name:'Chấm bi to',  dot:'#f0c44d', bg:'#fef6d8', text:'#78350f', border:'bordered-cream',  kind:'std',  pattern:'butterPolka' },
+  { id:'matchaPlaid', name:'Caro Matcha', dot:'#86ad72', bg:'#f4f8ef', text:'#2d4a22', border:'bordered-light',  kind:'std',  pattern:'matchaPlaid' },
+  { id:'hearts',      name:'Trái tim',    dot:'#f472b6', bg:'#fff5f8', text:'#9d174d', border:'bordered-light',  kind:'std',  pattern:'hearts' }
 ];
 
 const FILTERS = [
@@ -357,7 +358,7 @@ const btnSave = document.getElementById('btn-save');
 const canvas = document.getElementById('canvas');
 const liveSource = document.getElementById('video-live');
 
-// === PATTERN ENGINE (SAO & TRÁI TIM TO CỠ 1 NGÓN TAY, THƯA THOÁNG) ===
+// === PATTERN ENGINE ===
 const patternCache = {};
 function drawStar(ctx, cx, cy, outerR, innerR, rot) {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
@@ -389,7 +390,6 @@ function makePatternCanvas(id) {
   const ctx = c.getContext('2d');
 
   if (id === 'stars') {
-    // Tile lớn 260x260, chỉ 3 sao to (~44-52px) & thưa thoáng
     c.width = 260; c.height = 260;
     ctx.fillStyle = '#3a271f'; ctx.fillRect(0, 0, 260, 260);
     [
@@ -415,7 +415,6 @@ function makePatternCanvas(id) {
     ctx.fillStyle = 'rgba(88, 128, 72, 0.25)';
     ctx.fillRect(52, 0, 3, 72); ctx.fillRect(0, 52, 72, 3);
   } else if (id === 'hearts') {
-    // Tile lớn 260x260, 4 trái tim to (~38-46px) xoay nhiều hướng & thưa thoáng
     c.width = 260; c.height = 260;
     ctx.fillStyle = '#fff5f8'; ctx.fillRect(0, 0, 260, 260);
     [
@@ -637,7 +636,7 @@ document.getElementById('act-delete').onclick = () => {
   shots = []; renderStage();
 };
 
-// === CAMERA & SINGLE-SHOT CAPTURE ===
+// === CAMERA & PIXEL FILTER (FIX SAFARI iOS BỎ QUA ctx.filter) ===
 async function startCamera() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   try {
@@ -651,6 +650,64 @@ async function startCamera() {
   } catch {
     alert('Không mở được camera. Hãy kiểm tra quyền truy cập camera trong Safari.');
   }
+}
+
+const clamp = v => v < 0 ? 0 : (v > 255 ? 255 : v | 0);
+
+function applyPixelFilter(ctx, w, h, filterId) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+
+  // Cấu hình khớp chuẩn 4 CSS filter
+  const cfg = {
+    natural: { br: 1.00, ct: 1.03, sat: 1.05, sep: 0,    cool: false },
+    softbw:  { br: 1.04, ct: 1.14, sat: 0.00, sep: 0,    cool: false },
+    haru:    { br: 1.06, ct: 0.98, sat: 0.90, sep: 0,    cool: true  },
+    ccd:     { br: 0.98, ct: 1.09, sat: 0.88, sep: 0.14, cool: false }
+  }[filterId] || { br: 1, ct: 1, sat: 1, sep: 0, cool: false };
+
+  const { br, ct, sat, sep, cool } = cfg;
+
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i] * br;
+    let g = d[i + 1] * br;
+    let b = d[i + 2] * br;
+
+    if (ct !== 1) {
+      r = (r - 128) * ct + 128;
+      g = (g - 128) * ct + 128;
+      b = (b - 128) * ct + 128;
+    }
+
+    if (sat === 0) {
+      const lum = r * 0.2126 + g * 0.7152 + b * 0.0722;
+      r = g = b = lum;
+    } else if (sat !== 1) {
+      const lum = r * 0.2126 + g * 0.7152 + b * 0.0722;
+      r = lum + (r - lum) * sat;
+      g = lum + (g - lum) * sat;
+      b = lum + (b - lum) * sat;
+    }
+
+    if (cool) {
+      r *= 0.975;
+      b *= 1.04;
+    }
+
+    if (sep > 0) {
+      const sr = r * 0.393 + g * 0.769 + b * 0.189;
+      const sg = r * 0.349 + g * 0.686 + b * 0.168;
+      const sb = r * 0.272 + g * 0.534 + b * 0.131;
+      r = r * (1 - sep) + sr * sep;
+      g = g * (1 - sep) + sg * sep;
+      b = b * (1 - sep) + sb * sep;
+    }
+
+    d[i] = clamp(r);
+    d[i + 1] = clamp(g);
+    d[i + 2] = clamp(b);
+  }
+  ctx.putImageData(img, 0, 0);
 }
 
 let grainTile = null;
@@ -670,12 +727,15 @@ function captureOneShot() {
   const vw = liveSource.videoWidth || 640, vh = liveSource.videoHeight || 480;
   const c = document.createElement('canvas');
   c.width = vw; c.height = vh;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+
   ctx.save();
-  ctx.filter = state.filter.css;
   if (state.mirror) { ctx.translate(vw, 0); ctx.scale(-1, 1); }
   ctx.drawImage(liveSource, 0, 0, vw, vh);
   ctx.restore();
+
+  // Áp filter trực tiếp lên pixel (hoạt động 100% trên Safari iOS)
+  applyPixelFilter(ctx, vw, vh, state.filter.id);
 
   if (state.filter.grain) {
     ctx.save();
@@ -744,6 +804,7 @@ function buildResultBlob() {
       if (f.border === 'bordered-light') { ctx.fillStyle = '#fff'; ctx.fillRect(dx - 4, dy - 4, cellW + 8, cellH + 8); }
       else if (f.border === 'bordered-cream') { ctx.fillStyle = '#fdf8e8'; ctx.fillRect(dx - 4, dy - 4, cellW + 8, cellH + 8); }
       else if (f.border === 'bordered-dark') { ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(dx - 3, dy - 3, cellW + 6, cellH + 6); }
+      else if (f.border === 'bordered-subtle') { ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(dx - 2, dy - 2, cellW + 4, cellH + 4); }
 
       const sr = s.canvas.width / s.canvas.height, dr = cellW / cellH;
       let sx = 0, sy = 0, sw = s.canvas.width, sh = s.canvas.height;
