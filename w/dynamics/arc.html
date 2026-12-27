@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Email Correlation Tracking — Dynamics 365</title>
+<style>
+:root {
+  --bg: #0a0f1a;
+  --surface: #111827;
+  --surface2: #1e293b;
+  --border: #2d3a4f;
+  --text: #e2e8f0;
+  --muted: #8b9cb8;
+  --accent: #4da3ff;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --radius: 14px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* ── Progress bar ── */
+.progress-bar {
+  display: flex;
+  gap: 3px;
+  padding: 10px 12px 6px;
+  flex-shrink: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+
+.progress-seg {
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 99px;
+  cursor: pointer;
+  transition: background .25s;
+  border: none;
+  padding: 0;
+  min-width: 0;
+}
+
+.progress-seg.done { background: var(--accent); }
+.progress-seg.active { background: var(--accent); box-shadow: 0 0 6px rgba(77,163,255,.5); }
+
+/* ── Chapter header ── */
+.chapter-header {
+  padding: 4px 16px 8px;
+  flex-shrink: 0;
+}
+
+.chapter-num {
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--accent);
+  font-weight: 650;
+  margin-bottom: 2px;
+}
+
+.chapter-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.3;
+}
+
+/* ── Content area ── */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 16px 16px;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+.content::-webkit-scrollbar { width: 3px; }
+.content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+/* ── Cards ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.card.accent { border-left: 3px solid var(--accent); }
+.card.warn { border-left: 3px solid var(--warn); background: #1a1708; }
+.card.bad { border-left: 3px solid var(--bad); background: #1a0a0a; }
+.card.ok { border-left: 3px solid var(--ok); background: #0a1a12; }
+
+.card h3 {
+  font-size: .85rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.card p { margin: .4em 0; font-size: .9rem; }
+.card ul { margin: .4em 0; padding-left: 1.3em; font-size: .88rem; }
+.card li { margin: .25em 0; }
+
+/* ── Code ── */
+code {
+  background: #0a1424;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: .84em;
+  color: #9ecbff;
+  word-break: break-all;
+}
+
+pre {
+  background: #0a1424;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: .78rem;
+  overflow-x: auto;
+  margin: 8px 0;
+  color: #9ecbff;
+  line-height: 1.5;
+}
+
+/* ── Tags / badges ── */
+.tag {
+  display: inline-block;
+  font-size: .68rem;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: #0a1424;
+  color: var(--muted);
+  white-space: nowrap;
+  margin: 2px 3px 2px 0;
+}
+
+.tag.ok { color: #86efac; border-color: #166534; background: #052e16; }
+.tag.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
+.tag.bad { color: #fca5a5; border-color: #7f1d1d; background: #450a0a; }
+
+/* ── Flow diagram (CSS) ── */
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 10px 0;
+}
+
+.flow-node {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: .82rem;
+  text-align: center;
+  position: relative;
+}
+
+.flow-node.hl { border-color: var(--accent); background: #0f2a3a; }
+.flow-node.ok { border-color: var(--ok); background: #0a1a12; }
+.flow-node.bad { border-color: var(--bad); background: #1a0a0a; }
+
+.flow-arrow {
+  text-align: center;
+  color: var(--muted);
+  font-size: .7rem;
+  padding: 2px 0;
+  line-height: 1;
+}
+
+.flow-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.flow-row .flow-node { flex: 1; }
+
+/* ── Misconception callout ── */
+.misconception {
+  background: #1a1208;
+  border: 1px solid #92400e;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 12px 0;
+  position: relative;
+}
+
+.misconception::before {
+  content: '⚠️ HIỂU LẦM THƯỜNG GẶP';
+  display: block;
+  font-size: .65rem;
+  letter-spacing: .08em;
+  color: var(--warn);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.misconception .wrong { color: #fca5a5; font-size: .86rem; margin-bottom: 4px; }
+.misconception .right { color: #86efac; font-size: .86rem; }
+
+/* ── Use case card ── */
+.usecase {
+  background: #0a1424;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+
+.usecase::before {
+  content: '🛠️ USE CASE THỰC TẾ';
+  display: block;
+  font-size: .65rem;
+  letter-spacing: .08em;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.usecase .uc-title {
+  font-weight: 650;
+  font-size: .88rem;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+
+.usecase p { font-size: .84rem; color: var(--muted); }
+
+/* ── Bottom nav ── */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.nav-btn {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 60px;
+  justify-content: center;
+  transition: border-color .2s, background .2s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.nav-btn:active { transform: scale(.96); }
+.nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+.nav-btn.primary { background: var(--accent); color: #04202e; border-color: var(--accent); font-weight: 650; }
+.nav-btn.play { min-width: 70px; }
+
+.nav-center {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chapter-indicator {
+  font-size: .72rem;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Swipe hint ── */
+.swipe-hint {
+  text-align: center;
+  font-size: .65rem;
+  color: var(--muted);
+  padding: 2px 0 0;
+  opacity: .6;
+}
+
+/* ── Animation ── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.chapter-content {
+  animation: fadeIn .3s ease;
+}
+
+/* ── Table ── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .8rem;
+  margin: 8px 0;
+}
+
+th, td {
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+  text-align: left;
+}
+
+th { background: var(--surface2); color: var(--muted); font-weight: 600; }
+
+@media (min-width: 481px) {
+  .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="progress-bar" id="progressBar"></div>
+  <div class="chapter-header">
+    <div class="chapter-num" id="chapterNum"></div>
+    <div class="chapter-title" id="chapterTitle"></div>
+  </div>
+  <div class="content" id="content"></div>
+  <div class="nav-bar">
+    <button class="nav-btn" id="btnPrev" aria-label="Trước">◀</button>
+    <div class="nav-center">
+      <button class="nav-btn play primary" id="btnPlay" aria-label="Phát">▶</button>
+      <span class="chapter-indicator" id="chapterInd"></span>
+    </div>
+    <button class="nav-btn" id="btnNext" aria-label="Tiếp">▶</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA — Nội dung các chương
+   ============================================================ */
+const CHAPTERS = [
+  // ── 1 ──
+  {
+    num: 'Chương 1',
+    title: 'Correlation Tracking là gì?',
+    html: `
+      <div class="card accent">
+        <h3>Định nghĩa</h3>
+        <p><strong>Correlation tracking</strong> là cơ chế của Dynamics 365 dùng để <strong>ghép một email mới đến với một email đã được track trước đó</strong>, nhằm duy trì mạch hội thoại (conversation) xuyên suốt.</p>
+        <p>Nó trả lời câu hỏi: <em>"Email này là reply của email nào? Nó thuộc case nào?"</em></p>
+      </div>
+
+      <div class="card">
+        <h3>Hai quyết định của Server-Side Sync</h3>
+        <div class="flow">
+          <div class="flow-node">Email đến mailbox</div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-node hl">① Có track không? (Filtering)</div>
+          <div class="flow-arrow">↓ nếu CÓ</div>
+          <div class="flow-node hl">② Ghép với email nào? (Correlation)</div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-node ok">Email Activity trong Dataverse</div>
+        </div>
+        <p><strong>Filtering</strong> quyết định <em>có</em> tạo activity hay không. <strong>Correlation</strong> quyết định activity đó <em>gắn với</em> record nào.</p>
+      </div>
+
+      <div class="card">
+        <h3>Vì sao quan trọng?</h3>
+        <ul>
+          <li>Khách reply email của case #123 → phải gắn vào case #123, không tạo case mới.</li>
+          <li>Nếu correlation thất bại → email bị bỏ qua hoặc tạo record trùng lặp.</li>
+          <li>Nếu correlation sai → email gắn nhầm case → mất ngữ cảnh hội thoại.</li>
+        </ul>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "Correlation là bước đầu tiên khi email đến."</div>
+        <div class="right">✅ Filtering chạy trước. Correlation chỉ chạy sau khi email đã vượt qua bộ lọc.</div>
+      </div>
+    `
+  },
+
+  // ── 2 ──
+  {
+    num: 'Chương 2',
+    title: 'Data Model — Email entity',
+    html: `
+      <div class="card accent">
+        <h3>Email table trong Dataverse</h3>
+        <p>Email activity là một record trong bảng <code>email</code> (logical name: <code>email</code>). Nó kế thừa từ <code>activitypointer</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Các cột quan trọng cho correlation</h3>
+        <table>
+          <tr><th>Cột</th><th>Ý nghĩa</th></tr>
+          <tr><td><code>correlationmethod</code></td><td>Phương pháp đã dùng để correlate. Không hiện trên form/Advanced Find; phải xem qua Web API.</td></tr>
+          <tr><td><code>correlatedactivityid</code></td><td>Email này được gắn với email nào trước đó.</td></tr>
+          <tr><td><code>parentactivityid</code></td><td>Chỉ có giá trị nếu correlate bằng <strong>InReplyTo</strong> hoặc <strong>ConversationIndex</strong>. Nếu correlate bằng tracking token → cột này trống.</td></tr>
+          <tr><td><code>acceptingentity</code></td><td>User/queue đã nhận và được cấu hình auto-track.</td></tr>
+          <tr><td><code>receivingmailbox</code></td><td>Mailbox đã được xử lý khi sync phát hiện email.</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>CorrelationMethod — các giá trị</h3>
+        <table>
+          <tr><th>Giá trị</th><th>Phương pháp</th></tr>
+          <tr><td>0</td><td>None</td></tr>
+          <tr><td>1</td><td>Skipped</td></tr>
+          <tr><td>2</td><td>XHeader (không dùng)</td></tr>
+          <tr><td><strong>3</strong></td><td><strong>InReplyTo</strong></td></tr>
+          <tr><td><strong>4</strong></td><td><strong>TrackingToken</strong></td></tr>
+          <tr><td><strong>5</strong></td><td><strong>ConversationIndex</strong></td></tr>
+          <tr><td><strong>6</strong></td><td><strong>SmartMatching</strong></td></tr>
+          <tr><td>7</td><td>CustomCorrelation (không dùng)</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Xem CorrelationMethod qua Web API</h3>
+        <pre>GET https://&lt;org&gt;.crm.dynamics.com/api/data/v9.2/emails(&lt;emailId&gt;)
+    ?$select=subject,correlationmethod</pre>
+        <p>Lấy <code>emailId</code> từ URL khi mở email trên web (phần sau <code>&amp;id=</code>).</p>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "CorrelationMethod hiện trên form Email."</div>
+        <div class="right">✅ Không. Cột này không có trong Advanced Find hoặc form; chỉ đọc được qua Web API hoặc OData.</div>
+      </div>
+    `
+  },
+
+  // ── 3 ──
+  {
+    num: 'Chương 3',
+    title: 'Filtering — Điều kiện tiên quyết',
+    html: `
+      <div class="card accent">
+        <h3>Filtering quyết định email nào được track</h3>
+        <p>Correlation <strong>chỉ chạy sau khi</strong> email đã vượt qua bộ lọc. Nếu filter không khớp, email không được track → không có correlation → có thể sinh lỗi <code>NoCorrelationMatch</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Các lựa chọn filter (theo user/queue)</h3>
+        <ul>
+          <li><strong>All email messages</strong> — track tất cả email đến.</li>
+          <li><strong>Email messages in response to email</strong> — <em>mặc định</em>; chỉ track reply của email đã tracked.</li>
+          <li><strong>Email messages from Leads, Contacts, Accounts</strong> — chỉ track nếu sender khớp record.</li>
+          <li><strong>Email messages from records that are email enabled</strong> — track nếu sender khớp bất kỳ record email-enabled nào.</li>
+          <li><strong>No email messages</strong> — không auto-track.</li>
+        </ul>
+      </div>
+
+      <div class="card warn">
+        <h3>Mặc định nguy hiểm</h3>
+        <p>Filter mặc định là <strong>"Email messages in response to email"</strong>. Nếu user nhận email từ khách mà <em>không phải reply</em> của email đã tracked → email <strong>không được track</strong> → có thể sinh <code>NoCorrelationMatch</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Filter được đặt ở đâu?</h3>
+        <ul>
+          <li><strong>Personal Options</strong> (gear icon → Options → Email tab) → <em>Track</em> setting.</li>
+          <li>Admin có thể tắt incoming tracking cho user bằng cách đặt <code>Incoming Email = None</code> trên Mailbox form.</li>
+        </ul>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "Cứ bật 'All email messages' là mọi thứ hoạt động."</div>
+        <div class="right">✅ Filter chỉ là điều kiện tiên quyết. Sau đó correlation vẫn phải tìm được email gốc để ghép; nếu không tìm được, email có thể vẫn bị bỏ qua hoặc tạo activity không có Regarding.</div>
+      </div>
+    `
+  },
+
+  // ── 4 ──
+  {
+    num: 'Chương 4',
+    title: 'Cơ chế 1 — InReplyTo correlation',
+    html: `
+      <div class="card accent">
+        <h3>InReplyTo là gì?</h3>
+        <p><code>InReplyTo</code> là header ẩn trong email, chứa <code>MessageId</code> của email mà email hiện tại đang reply. Nó <strong>không hiển thị</strong> với user.</p>
+      </div>
+
+      <div class="card">
+        <h3>Cách hoạt động</h3>
+        <div class="flow">
+          <div class="flow-node">Email gốc (MessageId = ABC)</div>
+          <div class="flow-arrow">↓ khách reply</div>
+          <div class="flow-node hl">Reply có InReplyTo = ABC</div>
+          <div class="flow-arrow">↓ SSS so sánh</div>
+          <div class="flow-node ok">Khớp MessageId → correlate</div>
+        </div>
+        <p>Nếu <code>InReplyTo</code> khớp <code>MessageId</code> của email đã có trong Dynamics 365 → correlation xảy ra. <strong>Độ chính xác cao, không false positive.</strong></p>
+      </div>
+
+      <div class="card ok">
+        <h3>Ưu điểm</h3>
+        <ul>
+          <li>Chính xác nhất trong bốn phương pháp.</li>
+          <li>Không phụ thuộc vào subject (đổi subject vẫn correlate nếu InReplyTo còn).</li>
+          <li>Được Microsoft khuyến nghị giữ nguyên, không thay đổi.</li>
+        </ul>
+      </div>
+
+      <div class="card bad">
+        <h3>Điểm chết</h3>
+        <ul>
+          <li>Nếu client email (không phải Outlook desktop) <strong>xóa InReplyTo</strong> khi reply và đổi subject → correlation thất bại.</li>
+          <li>Outlook desktop <strong>ngăn</strong> việc xóa InReplyTo khi reply đổi subject.</li>
+          <li>Forward có thể mang InReplyTo của email gốc → bị coi là reply (xem Chương 8).</li>
+        </ul>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "Reply nào cũng có InReplyTo."</div>
+        <div class="right">✅ Một số client web/mobile xóa InReplyTo khi reply. Nếu không có InReplyTo, correlation phải dựa vào tracking token hoặc ConversationIndex (nếu còn).</div>
+      </div>
+    `
+  },
+
+  // ── 5 ──
+  {
+    num: 'Chương 5',
+    title: 'Cơ chế 2 — Tracking Token',
+    html: `
+      <div class="card accent">
+        <h3>Tracking token là gì?</h3>
+        <p>Là chuỗi alphanumeric do Dynamics 365 sinh ra, <strong>gắn vào cuối subject line</strong>. Nó <strong>hiển thị với user</strong> và có thể bị sửa/xóa.</p>
+      </div>
+
+      <div class="card">
+        <h3>Cấu trúc mặc định</h3>
+        <pre>Dynamics 365 for Customer Engagement:0123456</pre>
+        <p>Prefix 4 ký tự + 7 chữ số. Có thể cấu hình tại <code>Settings → Administration → System Settings → Email tab → Configure email correlation</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Cách hoạt động</h3>
+        <div class="flow">
+          <div class="flow-node">Email gốc có token: ...:0123456</div>
+          <div class="flow-arrow">↓ khách reply (giữ token)</div>
+          <div class="flow-node hl">Subject reply vẫn chứa :0123456</div>
+          <div class="flow-arrow">↓ SSS so sánh</div>
+          <div class="flow-node ok">Token khớp → correlate</div>
+        </div>
+      </div>
+
+      <div class="card bad">
+        <h3>Rủi ro</h3>
+        <ul>
+          <li>Token <strong>hiển thị</strong> → user có thể xóa hoặc sửa → correlation thất bại hoặc gắn nhầm.</li>
+          <li>Token có thể bị <strong>tái sử dụng</strong> nếu case cũ bị xóa → reply cũ gắn nhầm case mới.</li>
+          <li>Token bị <strong>cắt</strong> nếu subject quá dài (xem Chương 10).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Khi nào token là phương pháp duy nhất?</h3>
+        <p>Khi dùng <strong>Dynamics 365 for Outlook</strong> kết nối SMTP server và gửi tới người nhận không phải Exchange → tracking token là phương pháp correlation <strong>duy nhất được hỗ trợ</strong>. Nếu tắt token, correlation (ví dụ auto-create record) có thể không hoạt động.</p>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "Tracking token là phương pháp chính, luôn ưu tiên."</div>
+        <div class="right">✅ InReplyTo mới là phương pháp ưu tiên cao nhất. Tracking token chỉ là fallback khi InReplyTo không khớp.</div>
+      </div>
+    `
+  },
+
+  // ── 6 ──
+  {
+    num: 'Chương 6',
+    title: 'Cơ chế 3 — ConversationIndex',
+    html: `
+      <div class="card accent">
+        <h3>ConversationIndex là gì?</h3>
+        <p><code>ConversationIndex</code> là header ẩn dùng để <strong>nhóm các email trong cùng thread</strong>. Exchange gán một <code>conversation id</code> cho các email liên quan.</p>
+      </div>
+
+      <div class="card">
+        <h3>Cách hoạt động</h3>
+        <p>Nếu <code>ConversationIndex</code> của email mới khớp với <code>ConversationIndex</code> của email đã tracked → correlation xảy ra.</p>
+        <p>Phương pháp này <strong>ít bị ảnh hưởng</strong> bởi việc đổi subject hơn so với tracking token.</p>
+      </div>
+
+      <div class="card warn">
+        <h3>Lưu ý</h3>
+        <ul>
+          <li>ConversationIndex có thể bị <strong>vô hiệu hóa</strong> nếu bật <code>DoNotCorrelateForwardedEmailsAsReplies</code> (xem Chương 10).</li>
+          <li>Không phải lúc nào cũng có sẵn — một số client không tạo hoặc không giữ header này.</li>
+        </ul>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "ConversationIndex luôn khớp nếu email cùng thread."</div>
+        <div class="right">✅ Không. Một số client/web strip hoặc thay đổi ConversationIndex; và setting <code>DoNotCorrelateForwardedEmailsAsReplies</code> có thể tắt correlation theo ConversationIndex.</div>
+      </div>
+    `
+  },
+
+  // ── 7 ──
+  {
+    num: 'Chương 7',
+    title: 'Cơ chế 4 — Smart Matching',
+    html: `
+      <div class="card accent">
+        <h3>Smart matching là gì?</h3>
+        <p>Dùng <strong>recipient hashes</strong> (hash từ tập địa chỉ From/To/Cc/Bcc) và <strong>từ trong subject</strong> để tìm email tương tự đã có trong Dynamics 365.</p>
+      </div>
+
+      <div class="card bad">
+        <h3>Cảnh báo</h3>
+        <ul>
+          <li><strong>Không được khuyến nghị</strong> (Microsoft nói rõ trong docs).</li>
+          <li>Có thể <strong>false positive</strong>: ghép nhầm hai email không liên quan nhưng có subject giống nhau.</li>
+          <li>Chỉ dùng khi bạn <strong>thực sự cần</strong> correlate những email không thuộc cùng conversation thread.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Mặc định</h3>
+        <p>Smart matching <strong>tắt mặc định</strong> (Off). Nếu bật, nó nằm ở <strong>cuối</strong> thứ tự ưu tiên — chỉ chạy khi InReplyTo, tracking token, ConversationIndex đều không khớp.</p>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "Smart matching an toàn vì nó chỉ tìm email giống."</div>
+        <div class="right">✅ Không. Nó có thể ghép nhầm hai hội thoại khác nhau nếu subject và recipient tình cờ giống. Chỉ bật khi thực sự cần.</div>
+      </div>
+    `
+  },
+
+  // ── 8 ──
+  {
+    num: 'Chương 8',
+    title: 'Thứ tự ưu tiên & xử lý xung đột',
+    html: `
+      <div class="card accent">
+        <h3>Thứ tự correlation (theo docs)</h3>
+        <div class="flow">
+          <div class="flow-node hl">① InReplyTo — chính xác nhất, khuyến nghị giữ</div>
+          <div class="flow-arrow">↓ nếu không khớp</div>
+          <div class="flow-node">② Tracking Token — mặc định bật, có thể bị sửa</div>
+          <div class="flow-arrow">↓ nếu không khớp</div>
+          <div class="flow-node">③ ConversationIndex — ít bị ảnh hưởng bởi đổi subject</div>
+          <div class="flow-arrow">↓ nếu không khớp</div>
+          <div class="flow-node bad">④ Smart Matching — không khuyến nghị, có thể false positive</div>
+        </div>
+        <p>SSS đi qua từng bước theo thứ tự, <strong>dừng ở phương pháp đầu tiên khớp</strong>.</p>
+      </div>
+
+      <div class="card warn">
+        <h3>Xung đột: Forward bị coi là Reply</h3>
+        <p>Forward thường mang <code>InReplyTo</code> của email gốc → bị coi là reply → correlate vào conversation cũ (có thể không mong muốn).</p>
+        <p>Setting <code>DoNotCorrelateForwardedEmailsAsReplies</code> (mặc định <code>false</code>) giúp phát hiện forward: nếu <strong>không có recipient nào là sender gốc</strong> → coi là forward → loại khỏi InReplyTo correlation.</p>
+      </div>
+
+      <div class="card">
+        <h3>Tắt các phương pháp gây nhiễu</h3>
+        <p>Setting <code>IgnoreConversationIndexAndInReplyToForCorrelation</code> (mặc định <code>false</code>): đặt <code>true</code> để <strong>bỏ qua</strong> ConversationIndex và InReplyTo, thường dùng để tránh chúng <strong>gây nhiễu tracking token</strong>.</p>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "Nếu InReplyTo khớp thì chắc chắn đúng, không cần quan tâm token."</div>
+        <div class="right">✅ Đúng — InReplyTo khớp là chính xác. Nhưng nếu InReplyTo <em>không</em> khớp (bị xóa), token có thể gây gắn nhầm. Hiểu thứ tự giúp bạn chọn đúng setting khi troubleshoot.</div>
+      </div>
+    `
+  },
+
+  // ── 9 ──
+  {
+    num: 'Chương 9',
+    title: 'NoCorrelationMatch — Lỗi & cách sửa',
+    html: `
+      <div class="card bad">
+        <h3>NoCorrelationMatch là gì?</h3>
+        <p>Lỗi xảy ra khi Dynamics 365 <strong>không tìm được lý do để tự động tạo email activity</strong>. Email bị bỏ qua, không được track.</p>
+      </div>
+
+      <div class="card">
+        <h3>Nguyên nhân phổ biến</h3>
+        <ul>
+          <li>User/queue có personal option = <strong>"Email messages in response to email"</strong> (mặc định) nhưng email <strong>không phải reply</strong> của email đã tracked.</li>
+          <li>Tắt tùy chọn <strong>"Use correlation to track email conversations"</strong> trong System Settings → Email tab.</li>
+          <li>Email không khớp bất kỳ điều kiện filter nào.</li>
+        </ul>
+      </div>
+
+      <div class="card ok">
+        <h3>Cách khắc phục</h3>
+        <ul>
+          <li>User vào <strong>Personal Options</strong> (gear icon → Options → Email tab) → đổi <em>Track</em> setting phù hợp.</li>
+          <li>Admin bật lại <strong>"Use correlation to track email conversations"</strong> tại System Settings → Email tab.</li>
+          <li>Kiểm tra filter của user/queue so với loại email thực tế nhận được.</li>
+        </ul>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "NoCorrelationMatch là lỗi hệ thống, cần escalation."</div>
+        <div class="right">✅ Phần lớn là do <strong>cấu hình filter/personal option</strong>. Kiểm tra filter trước khi escalate.</div>
+      </div>
+    `
+  },
+
+  // ── 10 ──
+  {
+    num: 'Chương 10',
+    title: 'OrgDBOrgSettings & cấu hình nâng cao',
+    html: `
+      <div class="card accent">
+        <h3>Các setting ảnh hưởng correlation</h3>
+        <p>Truy cập: <strong>Power Platform admin center → Environments → [env] → Settings → Email → Email Tracking</strong> (hoặc OrgDBOrgSettings qua Environment database settings).</p>
+      </div>
+
+      <div class="card">
+        <h3>MaximumSubjectLengthOnMailServer (mặc định 255)</h3>
+        <p>Giới hạn độ dài khi generate và gắn tracking token vào subject.</p>
+        <ul>
+          <li>Nếu <code>subject + token</code> vượt quá giới hạn → subject bị <strong>cắt</strong>.</li>
+          <li>Nếu <strong>token</strong> vượt quá giới hạn → subject bị cắt và <strong>không chèn token</strong> → tracking token correlation thất bại.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>DoNotCorrelateForwardedEmailsAsReplies (mặc định false)</h3>
+        <p>Khi bật: phát hiện forward (không có recipient nào là sender gốc) → <strong>loại khỏi InReplyTo correlation</strong>. Đồng thời <strong>tắt ConversationIndex correlation</strong> (vì không tương thích).</p>
+      </div>
+
+      <div class="card">
+        <h3>IgnoreConversationIndexAndInReplyToForCorrelation (mặc định false)</h3>
+        <p>Đặt <code>true</code> để <strong>bỏ qua</strong> ConversationIndex và InReplyTo — thường dùng để tránh chúng <strong>gây nhiễu tracking token</strong>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Use correlation to track email conversations</h3>
+        <p>Bật/tắt tại System Settings → Email tab. Nếu tắt → correlation không chạy → có thể sinh <code>NoCorrelationMatch</code>.</p>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "MaximumSubjectLengthOnMailServer chỉ ảnh hưởng hiển thị."</div>
+        <div class="right">✅ Nó ảnh hưởng trực tiếp đến việc token có được chèn hay không. Subject dài + token dài → token bị cắt → correlation thất bại.</div>
+      </div>
+    `
+  },
+
+  // ── 11 ──
+  {
+    num: 'Chương 11',
+    title: 'Tích hợp: Security, Power Automate, ALM',
+    html: `
+      <div class="card accent">
+        <h3>Security Roles</h3>
+        <p>Để quản lý email tracking settings, cần role <strong>System Administrator</strong> hoặc <strong>System Customizer</strong> (hoặc quyền tương đương).</p>
+        <p>Nếu dùng custom roles, owner của Power Automate flow cần quyền <strong>read/write/delete trên activity monitor entity</strong>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Power Automate</h3>
+        <ul>
+          <li>Flow có thể dùng email correlation để xử lý reply theo case.</li>
+          <li>Khi flow tạo email mới, tracking token có thể được gắn tự động nếu bật.</li>
+          <li>Nếu flow gửi email ngoài Dynamics 365 API → SSS không intercept → không có correlation.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>ALM / Solutions</h3>
+        <ul>
+          <li>Các setting correlation (System Settings, OrgDBOrgSettings) là <strong>organization-wide</strong>, không mang theo solution.</li>
+          <li>Email Server Profile và Mailbox configuration có thể được quản lý qua Power Platform admin center.</li>
+          <li>Khi import solution vào môi trường mới, cần cấu hình lại tracking settings.</li>
+        </ul>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "Correlation settings đi theo solution khi deploy."</div>
+        <div class="right">✅ Không. Đây là organization-level settings, phải cấu hình riêng cho từng môi trường.</div>
+      </div>
+    `
+  },
+
+  // ── 12 ──
+  {
+    num: 'Chương 12',
+    title: 'Use Cases & Best Practices',
+    html: `
+      <div class="usecase">
+        <div class="uc-title">① Happy path — Case continuity</div>
+        <p>Khách reply email của case #123 (gửi từ Dynamics 365). Reply có <code>InReplyTo</code> khớp <code>MessageId</code> của email gốc → correlation thành công → email mới gắn vào case #123, không tạo case mới. Đây là hành vi mặc định, không cần can thiệp.</p>
+      </div>
+
+      <div class="usecase">
+        <div class="uc-title">② Exception — Forward gây tạo case trùng</div>
+        <p>Khách forward email gốc cho quản lý. Forward mang <code>InReplyTo</code> của email gốc → SSS coi là reply → gắn vào case cũ (có thể không mong muốn). Giải pháp: bật <code>DoNotCorrelateForwardedEmailsAsReplies</code> để phát hiện forward và loại khỏi InReplyTo correlation. Lưu ý: setting này cũng tắt ConversationIndex correlation.</p>
+      </div>
+
+      <div class="usecase">
+        <div class="uc-title">③ Debugging — NoCorrelationMatch</div>
+        <p>User báo email không được track. Kiểm tra: (1) Personal Options → Track setting có phải "Email messages in response to email" không? (2) Email có phải reply của email đã tracked không? (3) "Use correlation to track email conversations" có bật không? Nếu cả ba đều ổn, kiểm tra <code>CorrelationMethod</code> qua Web API (có thể là 0 = None, tức không correlate được).</p>
+      </div>
+
+      <div class="card ok">
+        <h3>Best practices</h3>
+        <ul>
+          <li><strong>Giữ InReplyTo correlation bật</strong> — đây là phương pháp chính xác nhất.</li>
+          <li><strong>Tắt smart matching</strong> trừ khi thực sự cần (mặc định đã tắt).</li>
+          <li>Kiểm tra <code>MaximumSubjectLengthOnMailServer</code> nếu subject dài + token bị cắt.</li>
+          <li>Khi troubleshoot, luôn xem <code>CorrelationMethod</code> trước khi đoán.</li>
+          <li>Phân biệt <strong>filtering</strong> (có track không) và <strong>correlation</strong> (gắn với ai) — hai bước khác nhau.</li>
+        </ul>
+      </div>
+
+      <div class="misconception">
+        <div class="wrong">❌ "Bật tracking token là đủ để mọi reply correlate."</div>
+        <div class="right">✅ Token có thể bị xóa/sửa/cắt. InReplyTo mới là phương pháp chính; token chỉ là fallback.</div>
+      </div>
+    `
+  }
+];
+
+/* ============================================================
+   ENGINE
+   ============================================================ */
+let current = 0;
+let playing = false;
+let playTimer = null;
+const PLAY_INTERVAL = 7000; // 7 giây tự chuyển
+
+const progressBar = document.getElementById('progressBar');
+const chapterNum = document.getElementById('chapterNum');
+const chapterTitle = document.getElementById('chapterTitle');
+const content = document.getElementById('content');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const btnPlay = document.getElementById('btnPlay');
+const chapterInd = document.getElementById('chapterInd');
+
+// Build progress segments
+CHAPTERS.forEach((_, i) => {
+  const seg = document.createElement('button');
+  seg.className = 'progress-seg';
+  seg.setAttribute('aria-label', `Chương ${i + 1}`);
+  seg.addEventListener('click', () => { stopPlay(); goTo(i); });
+  progressBar.appendChild(seg);
+});
+
+function render() {
+  const ch = CHAPTERS[current];
+  chapterNum.textContent = ch.num;
+  chapterTitle.textContent = ch.title;
+  content.innerHTML = `<div class="chapter-content">${ch.html}</div>`;
+  content.scrollTop = 0;
+  chapterInd.textContent = `${current + 1} / ${CHAPTERS.length}`;
+
+  // Progress
+  document.querySelectorAll('.progress-seg').forEach((seg, i) => {
+    seg.classList.toggle('done', i < current);
+    seg.classList.toggle('active', i === current);
+  });
+
+  // Buttons
+  btnPrev.disabled = current === 0;
+  btnNext.disabled = current === CHAPTERS.length - 1;
+
+  // Play button state
+  if (playing) {
+    btnPlay.textContent = '⏸';
+    btnPlay.setAttribute('aria-label', 'Tạm dừng');
+  } else {
+    btnPlay.textContent = '▶';
+    btnPlay.setAttribute('aria-label', 'Phát');
+  }
+}
+
+function goTo(i) {
+  if (i < 0 || i >= CHAPTERS.length) return;
+  current = i;
+  render();
+}
+
+function next() {
+  if (current < CHAPTERS.length - 1) {
+    goTo(current + 1);
+  } else {
+    stopPlay();
+  }
+}
+
+function prev() {
+  if (current > 0) goTo(current - 1);
+}
+
+function startPlay() {
+  if (playing) return;
+  playing = true;
+  render();
+  playTimer = setInterval(() => {
+    if (current < CHAPTERS.length - 1) {
+      goTo(current + 1);
+    } else {
+      stopPlay();
+    }
+  }, PLAY_INTERVAL);
+}
+
+function stopPlay() {
+  playing = false;
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  render();
+}
+
+btnPrev.addEventListener('click', () => { stopPlay(); prev(); });
+btnNext.addEventListener('click', () => { stopPlay(); next(); });
+btnPlay.addEventListener('click', () => {
+  if (playing) stopPlay(); else startPlay();
+});
+
+// Keyboard
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') { stopPlay(); prev(); }
+  if (e.key === 'ArrowRight') { stopPlay(); next(); }
+  if (e.key === ' ') { e.preventDefault(); if (playing) stopPlay(); else startPlay(); }
+});
+
+// Touch swipe
+let touchStartX = 0;
+let touchStartY = 0;
+let touchMoved = false;
+
+content.addEventListener('touchstart', (e) => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  touchMoved = false;
+}, { passive: true });
+
+content.addEventListener('touchmove', (e) => {
+  if (touchMoved) return;
+  const dx = e.touches[0].clientX - touchStartX;
+  const dy = e.touches[0].clientY - touchStartY;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    touchMoved = true;
+    stopPlay();
+    if (dx < 0) next(); else prev();
+  }
+}, { passive: true });
+
+// Init
+render();
+</script>
+</body>
+</html>
