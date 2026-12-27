@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Server-Side Sync / Emails &amp; Integrations — Interactive Trainer (Nội bộ)</title>
+<style>
+:root{
+  --bg:#0f172a; --panel:#1e293b; --panel2:#273449; --border:#334155;
+  --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent2:#22c55e;
+  --danger:#ef4444; --warn:#f59e0b; --radius:10px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.55}
+h1,h2,h3,h4{margin:0 0 .4em;font-weight:650;letter-spacing:-.01em}
+h1{font-size:1.35rem} h2{font-size:1.15rem} h3{font-size:1rem;color:var(--accent)} h4{font-size:.9rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+p{margin:.4em 0} a{color:var(--accent)} code{background:#0b1220;padding:1px 5px;border-radius:4px;font-size:.88em}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+header.top h1{flex:1;min-width:240px;font-size:1.05rem}
+.badge{font-size:.7rem;padding:2px 7px;border-radius:99px;background:#0b1220;color:var(--muted);border:1px solid var(--border);white-space:nowrap}
+.badge.ok{color:#86efac;border-color:#166534;background:#052e16}
+.badge.warn{color:#fde68a;border-color:#92400e;background:#451a03}
+.badge.bad{color:#fca5a5;border-color:#7f1d1d;background:#450a0a}
+nav.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:52px;z-index:40}
+nav.tabs button{background:transparent;border:1px solid transparent;color:var(--muted);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit;font-size:.9rem}
+nav.tabs button:hover{color:var(--text);background:var(--panel2)}
+nav.tabs button[aria-selected="true"]{background:var(--accent);color:#04202e;font-weight:650}
+.tabpanel{display:none;padding:18px 0}
+.tabpanel.active{display:block}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--border);padding:6px 12px;border-radius:7px;cursor:pointer;font:inherit;font-size:.85rem}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:#04202e;border-color:var(--accent);font-weight:650}
+.btn.primary:hover{background:#7dd3fc}
+.btn.danger{border-color:var(--danger);color:#fca5a5}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.src{font-size:.78rem;color:var(--muted)}
+.src a{color:var(--accent)}
+.anim-box{background:#0b1220;border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin:10px 0}
+.anim-stage{position:relative;height:190px;overflow:hidden;border-radius:8px;background:radial-gradient(circle at 50% 30%,#1e293b,#0b1220)}
+.anim-node{position:absolute;padding:6px 10px;border-radius:8px;font-size:.78rem;background:var(--panel2);border:1px solid var(--border);transition:all .45s ease;opacity:.35;transform:scale(.92)}
+.anim-node.active{opacity:1;transform:scale(1);border-color:var(--accent);box-shadow:0 0 0 2px rgba(56,189,248,.25);background:#0f2a3a}
+.anim-node.done{border-color:var(--accent2);opacity:.9}
+.anim-caption{min-height:44px;font-size:.84rem;color:var(--muted);padding:8px 4px 0}
+.progress{height:5px;background:#0b1220;border-radius:99px;overflow:hidden;margin-top:6px}
+.progress > i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+details{border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin:6px 0;background:var(--panel2)}
+summary{cursor:pointer;font-weight:600;font-size:.9rem}
+.levelbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.levelbar button{font-size:.78rem}
+.levelbar button.active{background:var(--accent);color:#04202e;border-color:var(--accent)}
+/* Mock UI */
+.mock{background:#f8fafc;color:#1e293b;border-radius:8px;overflow:hidden;border:1px solid #cbd5e1;font-size:.82rem}
+.mock .crumb{background:#e2e8f0;padding:6px 12px;font-size:.76rem;color:#475569;border-bottom:1px solid #cbd5e1}
+.mock .mockbody{display:grid;grid-template-columns:150px 1fr;min-height:240px}
+.mock .sitemap{background:#f1f5f9;border-right:1px solid #cbd5e1;padding:8px}
+.mock .sitemap div{padding:5px 8px;border-radius:6px;margin-bottom:2px;cursor:default}
+.mock .sitemap div.sel{background:#dbeafe;color:#1d4ed8;font-weight:600}
+.mock .content{padding:12px}
+.mock .cmdbar{display:flex;gap:6px;padding:6px 12px;background:#fff;border-bottom:1px solid #e2e8f0;flex-wrap:wrap}
+.mock .cmdbtn{background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 9px;font-size:.78rem;cursor:pointer;color:#334155}
+.mock .cmdbtn.blink{animation:blink 1s infinite;border-color:#2563eb;color:#1d4ed8;font-weight:600}
+@keyframes blink{50%{background:#dbeafe;box-shadow:0 0 0 2px rgba(37,99,235,.25)}}
+.mock .field{margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mock .field label{min-width:170px;color:#475569;font-size:.78rem}
+.mock .field input,.mock .field select{border:1px solid #cbd5e1;border-radius:5px;padding:3px 6px;font:inherit;font-size:.78rem;color:#1e293b;background:#fff}
+.mock .hint{background:#eff6ff;border-left:3px solid #3b82f6;padding:6px 10px;font-size:.78rem;color:#1e40af;border-radius:4px;margin:6px 0}
+.mock .err{background:#fef2f2;border-left:3px solid #ef4444;padding:6px 10px;font-size:.78rem;color:#991b1b;border-radius:4px;margin:6px 0}
+.mock .okmsg{background:#f0fdf4;border-left:3px solid #22c55e;padding:6px 10px;font-size:.78rem;color:#166534;border-radius:4px;margin:6px 0}
+/* Use case */
+.uc{border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:var(--panel)}
+.uc h4{color:var(--accent);margin-bottom:4px}
+.uc .symptom{border-left:3px solid var(--danger);padding-left:8px;margin:6px 0;font-size:.86rem}
+.uc .fix{border-left:3px solid var(--warn);padding-left:8px;margin:6px 0;font-size:.86rem}
+.uc .bp{border-left:3px solid var(--accent2);padding-left:8px;margin:6px 0;font-size:.86rem}
+.uc .stepbad{background:#450a0a;border-radius:4px;padding:1px 5px;text-decoration:line-through;color:#fca5a5}
+/* TSG */
+.tsg-search{width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;font-size:.9rem;margin-bottom:8px}
+.tree{font-size:.88rem}
+.tree-node{border-left:2px solid var(--border);margin-left:8px;padding-left:12px;margin-bottom:6px}
+.tree-q{font-weight:600;color:var(--accent)}
+.tree-branch{margin:4px 0 4px 10px}
+/* Quiz */
+.q-item{border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:var(--panel)}
+.q-item .meta{font-size:.75rem;color:var(--muted);margin-bottom:4px}
+.q-item .qtext{font-weight:600;margin-bottom:6px;font-size:.92rem}
+.q-opt{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:7px 10px;margin:4px 0;cursor:pointer;font:inherit;font-size:.86rem;color:var(--text)}
+.q-opt:hover{border-color:var(--accent)}
+.q-opt.correct{background:#052e16;border-color:#22c55e;color:#86efac}
+.q-opt.wrong{background:#450a0a;border-color:#ef4444;color:#fca5a5}
+.q-opt:disabled{cursor:default;opacity:.9}
+.q-explain{font-size:.82rem;margin-top:6px;padding:6px 10px;border-radius:6px;background:#0b1220;display:none}
+.q-explain.show{display:block}
+.score-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
+.score-table th,.score-table td{border:1px solid var(--border);padding:5px 8px;text-align:left}
+.score-table th{background:var(--panel2)}
+@media(max-width:700px){.mock .mockbody{grid-template-columns:1fr}.mock .sitemap{border-right:0;border-bottom:1px solid #cbd5e1}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Server-Side Sync / Emails &amp; Integrations — Trainer tương tác</h1>
+  <span class="badge ok">Đã xác nhận: Official Docs</span>
+  <span class="badge warn">Theo TSG / Community</span>
+  <span class="badge">Nội bộ — Không chứa tên khách, org ID, số case</span>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Các tab nội dung">
+  <button role="tab" aria-selected="true" data-tab="concept">1. Concept</button>
+  <button role="tab" aria-selected="false" data-tab="config">2. Cấu hình</button>
+  <button role="tab" aria-selected="false" data-tab="sim">3. Mô phỏng (20+ case)</button>
+  <button role="tab" aria-selected="false" data-tab="tsg">4. TSG</button>
+  <button role="tab" aria-selected="false" data-tab="quiz">5. Quiz (40 câu)</button>
+</nav>
+
+<main class="wrap">
+
+<!-- ================= TAB 1: CONCEPT ================= -->
+<section class="tabpanel active" id="tab-concept" role="tabpanel">
+  <div class="card">
+    <h2>Lộ trình Level 0 → 400</h2>
+    <div class="levelbar" id="concept-levelbar">
+      <button class="btn active" data-level="0">L0 — Nền tảng</button>
+      <button class="btn" data-level="100">L100 — Cấu hình</button>
+      <button class="btn" data-level="200">L200 — Vận hành</button>
+      <button class="btn" data-level="300">L300 — Troubleshoot</button>
+      <button class="btn" data-level="400">L400 — Giới hạn &amp; Kiến trúc</button>
+    </div>
+    <div id="concept-content"></div>
+  </div>
+
+  <div class="card">
+    <h2>Animation tương tác (Play / Pause / Next / Back)</h2>
+    <div id="anim-container"></div>
+  </div>
+</section>
+
+<!-- ================= TAB 2: CONFIG ================= -->
+<section class="tabpanel" id="tab-config" role="tabpanel">
+  <div class="card">
+    <h2>Mô phỏng Power Platform Admin Center — Model-driven App</h2>
+    <p class="src">Đường dẫn menu theo tài liệu: <a href="https://learn.microsoft.com/id-id/power-platform/admin/system-settings-dialog-box-email-tab" target="_blank" rel="noopener">System Settings → Email tab</a>; <a href="https://learn.microsoft.com/hk-en/power-platform/admin/best-practices-server-side-synchronization" target="_blank" rel="noopener">Best practices for SSS</a>. <span class="badge ok">Đã xác nhận</span></p>
+    <div class="mock" id="mock-config">
+      <div class="crumb" id="mock-crumb">Power Platform admin center &gt; Environments &gt; Contoso (Nội bộ) &gt; Settings &gt; Email &gt; Mailboxes</div>
+      <div class="cmdbar">
+        <button class="cmdbtn" id="btn-approve">Approve Mailbox</button>
+        <button class="cmdbtn" id="btn-test">Test &amp; Enable</button>
+        <button class="cmdbtn" id="btn-esp">Email Server Profiles</button>
+      </div>
+      <div class="mockbody">
+        <div class="sitemap">
+          <div class="sel">Mailboxes</div>
+          <div>Email Server Profiles</div>
+          <div>System Settings</div>
+          <div>Queues</div>
+        </div>
+        <div class="content" id="mock-content">
+          <h4 style="color:#334155;margin-bottom:8px">Mailbox: user@contoso.example (Nội bộ)</h4>
+          <div class="field"><label>Incoming Email</label><select id="dd-incoming"><option>Server-Side Synchronization</option><option>Email Router</option><option>None</option></select></div>
+          <div class="field"><label>Outgoing Email</label><select id="dd-outgoing"><option>Server-Side Synchronization</option><option>Email Router</option><option>None</option></select></div>
+          <div class="field"><label>Appointments, Contacts, Tasks</label><select id="dd-act"><option>Server-Side Synchronization</option><option>Microsoft Dynamics 365 for Outlook</option><option>None</option></select></div>
+          <div class="field"><label>Email Server Profile</label><select id="dd-esp"><option>Exchange Online (same tenant)</option><option>Exchange Online (different tenant)</option><option>POP3/SMTP</option></select></div>
+          <div class="hint" id="mock-hint">Nhấn <b>Approve Mailbox</b> trước, sau đó <b>Test &amp; Enable</b>. Nếu chưa Approve mà Test &amp; Enable sẽ báo lỗi thứ tự.</div>
+          <div id="mock-feedback"></div>
+        </div>
+      </div>
+    </div>
+    <details>
+      <summary>Giải thích từng field (theo docs)</summary>
+      <ul>
+        <li><b>Incoming / Outgoing</b>: chọn <code>Server-Side Synchronization</code> để SSS xử lý. Nếu chọn <code>Email Router</code> trong khi môi trường đã dùng SSS, hành vi có thể không như kỳ vọng.</li>
+        <li><b>Appointments, Contacts, Tasks</b>: chỉ khả dụng khi Exchange (không áp dụng POP3/IMAP — POP3 chỉ sync email) <span class="src">(Server-side synchronization, official)</span>[reference:1].</li>
+        <li><b>Email Server Profile</b>: Exchange Online <b>cùng tenant</b> là cấu hình được hỗ trợ. Exchange Online <b>khác tenant</b> không được hỗ trợ cho model-driven apps <span class="badge bad">Theo docs / community</span>[reference:2].</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- ================= TAB 3: SIMULATION ================= -->
+<section class="tabpanel" id="tab-sim" role="tabpanel">
+  <div class="card">
+    <h2>Mô phỏng tình huống — Làm sai → Sửa → Best practice</h2>
+    <p class="src">Mỗi case có luồng riêng. Nhấn vào từng case để mở. <span class="badge warn">Theo TSG / Community</span> + <span class="badge ok">Official Docs</span>.</p>
+    <div id="uc-list"></div>
+  </div>
+</section>
+
+<!-- ================= TAB 4: TSG ================= -->
+<section class="tabpanel" id="tab-tsg" role="tabpanel">
+  <div class="card">
+    <h2>TSG — Cây quyết định &amp; Bằng chứng</h2>
+    <input class="tsg-search" id="tsg-search" placeholder="Tìm theo triệu chứng (vd: delay, alert, queue, tenant)…" aria-label="Tìm kiếm TSG">
+    <div class="levelbar" id="tsg-levelbar">
+      <button class="btn active" data-tlevel="all">Tất cả</button>
+      <button class="btn" data-tlevel="100">L100</button>
+      <button class="btn" data-tlevel="200">L200</button>
+      <button class="btn" data-tlevel="300">L300</button>
+      <button class="btn" data-tlevel="400">L400</button>
+    </div>
+    <div class="tree" id="tsg-tree"></div>
+  </div>
+
+  <div class="card">
+    <h3>Bằng chứng cần thu thập (L300+)</h3>
+    <ul>
+      <li><code>Mailbox</code> record: <code>Approved</code>, <code>Test &amp; Enable</code> result, <code>LastSuccessfulSyncCompletedOn</code>, <code>LastSyncError</code>, <code>LastSyncErrorCode</code>, <code>LastSyncErrorCount</code> <span class="src">(Mailbox entity reference)</span>[reference:3].</li>
+      <li><code>Incoming Email</code> / <code>Outgoing Email</code> / <code>Appointments, Contacts, Tasks</code> sync method columns.</li>
+      <li>Thời điểm lỗi, tần suất lặp lại (transient vs persistent), Alert text đầy đủ.</li>
+      <li>Email Server Profile settings: loại profile, authentication, endpoint.</li>
+      <li>Nếu có: Server-Side Synchronization Failures dashboard / Item Monitoring.</li>
+    </ul>
+    <p class="src"><span class="badge">Cần kiểm chứng nội bộ</span> Kusto query mẫu không được cung cấp vì không có schema bảng nội bộ. Có thể dùng các trường trên trong truy vấn <code>mailbox</code> nếu môi trường cho phép.</p>
+  </div>
+
+  <div class="card">
+    <h3>So case lỗi với case tốt (L300+)</h3>
+    <div class="grid2">
+      <div><h4>Case lỗi</h4><p><code>LastSyncErrorCount &gt; 0</code> liên tục qua nhiều chu kỳ; <code>LastSuccessfulSyncCompletedOn</code> cũ; Alert lặp lại; <code>LastSyncErrorCode</code> cụ thể (vd: <code>ExchangeSyncSchedulingConflictsError</code>).</p></div>
+      <div><h4>Case tốt</h4><p><code>LastSyncErrorCount</code> về 0; <code>LastSuccessfulSyncCompletedOn</code> cập nhật trong ~15 phút gần nhất; Alert biến mất sau chu kỳ kế tiếp nếu là transient.</p></div>
+    </div>
+    <p class="src">Hành vi “transient, thường thành công ở chu kỳ sau (~15 phút)” được nêu trong official troubleshooting doc <span class="badge ok">Đã xác nhận</span>[reference:4].</p>
+  </div>
+</section>
+
+<!-- ================= TAB 5: QUIZ ================= -->
+<section class="tabpanel" id="tab-quiz" role="tabpanel">
+  <div class="card">
+    <h2>Quiz — 40 câu (8 câu / level)</h2>
+    <p class="src">Đáp án được đảo vị trí. Giải thích khi sai + link ôn tập. Bảng điểm yếu theo level ở cuối.</p>
+    <div id="quiz-list"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="quiz-submit">Nộp bài &amp; xem điểm</button>
+      <button class="btn" id="quiz-reset">Làm lại</button>
+    </div>
+    <div id="quiz-result"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ============================================================
+   DATA LAYER — Tách dữ liệu khỏi engine
+   ============================================================ */
+const DATA = {
+  concept: {
+    0: {
+      title: "Level 0 — SSS là gì?",
+      everyday: "Bạn đặt hộp thư vật lý trước cửa. Bưu tá (Exchange) mang thư đến. SSS là người trợ lý ngồi cạnh hộp thư, tự động lấy thư trong hộp bỏ vào kệ hồ sơ (Dynamics 365) — bạn không cần tự đi lấy.",
+      work: "Nhân viên CSKH gửi email từ Dynamics 365. SSS đẩy email đó ra Exchange, đồng thời kéo reply từ khách về thành Email Activity, gắn đúng Regarding.",
+      flow: ["User gửi email trong D365", "SSS đẩy sang Exchange", "Exchange gửi khách", "Khách reply", "SSS kéo reply về D365", "Gắn Regarding (nếu token khớp)"],
+      position: "System Settings → Email; Mailbox record (user/queue); Email Server Profile.",
+      misconception: "“SSS bắt được mọi email trong hộp thư Exchange.” → Không. SSS chỉ xử lý email đến/đi qua các luồng được cấu hình (tracking, folder tracking, queue). Email gửi trực tiếp từ Outlook/Exchange mà không qua CRM API sẽ không tự có Sent activity trong CRM.",
+      selfcheck: "SSS khác Email Router ở điểm nào? (Gợi ý: Email Router là thành phần cũ, SSS là cơ chế hiện tại; online chỉ hỗ trợ S2S cùng tenant).",
+      terms: [["Mailbox","Bản ghi đại diện hộp thư user/queue trong Dataverse"],["ESP","Email Server Profile — cấu hình kết nối tới mail server"],["Tracking token","Mã CRM chèn vào email để nhận diện reply"],["Regarding","Liên kết email với record liên quan"]],
+      sources: [{label:"Server-side synchronization (official)", url:"https://learn.microsoft.com/hi-in/previous-versions/dynamicscrm-2016/administering-dynamics-365/dn832121(v=crm.8)"}, {label:"System Settings Email tab", url:"https://learn.microsoft.com/id-id/power-platform/admin/system-settings-dialog-box-email-tab"}]
+    },
+    100: {
+      title: "Level 100 — Cấu hình đúng thứ tự",
+      everyday: "Trước khi bưu tá làm việc, bạn phải mở cửa hộp thư (Approve) rồi mới bật chuông (Test & Enable). Bật chuông khi cửa còn khóa sẽ không ai nghe.",
+      work: "Admin vào Mailboxes → chọn mailbox → Approve → Test & Enable. Nếu Test & Enable fail, xem Alerts để biết lỗi privilege/secure connection.",
+      flow: ["Tạo ESP", "Gán ESP cho mailbox", "Approve Mailbox", "Test & Enable", "Kiểm tra Alerts / Sync method"],
+      position: "Power Platform admin center → Settings → Email → Mailboxes; System Settings → Email tab.",
+      misconception: "“Chọn Email Router cho chắc.” → Trong môi trường online hiện đại, Email Router đã cũ; cấu hình được hỗ trợ là SSS (S2S cùng tenant cho Exchange Online).",
+      selfcheck: "Nếu Approve xong nhưng Test & Enable vẫn fail, bạn xem ở đâu trước? (Alerts trên mailbox record).",
+      terms: [["Approve","Cho phép mailbox được SSS xử lý"],["Test & Enable","Kiểm tra kết nối đến/đi và bật sync"]],
+      sources: [{label:"Best practices for SSS", url:"https://learn.microsoft.com/hk-en/power-platform/admin/best-practices-server-side-synchronization"}]
+    },
+    200: {
+      title: "Level 200 — Vận hành: sync cycle & độ trễ",
+      everyday: "Bưu tá không đến mỗi giây. Bình thường ~5 phút/lần, hộp nhiều thư có thể ~2 phút, hộp ít thư có thể giãn tới ~12 phút. Bạn không nên mong email hiện ngay lập tức.",
+      work: "Khách báo “email đến chậm 1 giờ”. Kiểm tra: có mất data không? Nếu không, có thể là delay pipeline; chờ chu kỳ, kiểm tra tải/throttling, và xem mailbox có bị nhiều item/attachment không.",
+      flow: ["Email đến Exchange", "SSS cycle (~2–12 phút, có thể lâu hơn khi tải cao)", "Item được kéo về D365", "Nếu lỗi transient → chu kỳ sau (~15 phút)"],
+      position: "Mailbox record → Alerts; Server-Side Synchronization Failures dashboard (nếu có).",
+      misconception: "“Chậm là mất data.” → Không hẳn. Community thread ghi nhận delay nhưng data vẫn về sau; cần phân biệt delay vs mất hẳn.",
+      selfcheck: "Email sync bình thường bao lâu một lần? (Khoảng 5 phút, dao động 2–12 phút).",
+      terms: [["Sync cycle","Chu kỳ SSS xử lý mailbox"],["Throttling","Giới hạn kết nối/khối lượng để bảo vệ mail server"]],
+      sources: [{label:"Server-side synchronization frequency", url:"https://learn.microsoft.com/hi-in/previous-versions/dynamicscrm-2016/administering-dynamics-365/dn832121(v=crm.8)"}, {label:"Community: delay thread", url:"https://community.dynamics.com/forums/thread/details/?threadid=e8b4f04d-2e99-f011-b4cc-000d3a1f9859"}]
+    },
+    300: {
+      title: "Level 300 — Troubleshoot có bằng chứng",
+      everyday: "Khi đèn báo lỗi nhấp nháy, bạn không đoán. Bạn đọc mã lỗi, xem lỗi có lặp lại không, rồi mới quyết định chờ hay escalate.",
+      work: "Mailbox có Alert “An error occurred while synchronizing the item…”. Đọc Cause: thường là transient (503/Internal error), chu kỳ sau ~15 phút có thể tự hết. Nếu lặp lại nhiều chu kỳ → thu thập LastSyncError, LastSyncErrorCount, thời điểm, và escalate.",
+      flow: ["Alert xuất hiện", "Đọc error code & cause", "Lặp lại? → No: chờ chu kỳ sau", "Có → thu thập evidence", "Escalate kèm mailbox fields"],
+      position: "Mailbox → Alerts; Mailbox entity fields (LastSyncError, LastSyncErrorCode, LastSyncErrorCount).",
+      misconception: "“Alert nào cũng phải escalate ngay.” → Transient alert (503, internal transient) thường tự hết; chỉ escalate khi persistent hoặc item cụ thể không sync được.",
+      selfcheck: "Ba trường nào trên Mailbox record giúp phân biệt lỗi transient vs persistent? (LastSyncError, LastSyncErrorCode, LastSyncErrorCount).",
+      terms: [["Transient error","Lỗi tạm thời, thường tự hết ở chu kỳ sau"],["Persistent error","Lỗi lặp lại nhiều chu kỳ, cần can thiệp"]],
+      sources: [{label:"An error occurred while synchronizing item (official)", url:"https://learn.microsoft.com/lb-lu/troubleshoot/power-platform/dataverse/email-exchange-synchronization/an-error-occurred-while-synchronizing-item"}, {label:"Mailbox entity reference", url:"https://github.com/microsoftdocs/powerapps-docs/blob/c348031067700b46faff75dcc197fad1e0e5c59c/powerapps-docs/developer/data-platform/reference/entities/mailbox.md"}]
+    },
+    400: {
+      title: "Level 400 — Giới hạn &amp; quyết định thiết kế",
+      everyday: "Bạn muốn cắm hai ổ điện từ hai tòa nhà khác nhau vào cùng một ổ cắm. Có thể có cách, nhưng không phải lúc nào cũng được hỗ trợ chính thức — và bạn phải biết đánh đổi.",
+      work: "Khách có Exchange Online tenant B, CRM ở tenant A. Docs nói kết nối model-driven apps với Exchange Online khác tenant không được hỗ trợ. Community có thread nói có thể dùng cross-tenant profile/OAuth, nhưng App for Outlook跨 tenant không được hỗ trợ. Quyết định: dùng Power Automate/Logic App nếu cần tích hợp cross-tenant.",
+      flow: ["CRM tenant A", "Exchange Online tenant B", "Docs: unsupported cho model-driven apps", "Cân nhắc Power Automate/Logic App", "Nếu vẫn dùng SSS cross-tenant: chấp nhận rủi ro không được hỗ trợ"],
+      position: "Email Server Profiles; Supported email service configurations.",
+      misconception: "“Cứ tạo ESP cross-tenant là xong.” → Không được hỗ trợ chính thức; có thể chạy nhưng không có cam kết, và App for Outlook跨 tenant bị ảnh hưởng.",
+      selfcheck: "Khi nào nên dùng Power Automate thay vì SSS cross-tenant? (Khi cần tích hợp không được hỗ trợ chính thức hoặc cần kiểm soát luồng).",
+      terms: [["Cross-tenant","CRM và Exchange ở hai Microsoft 365 tenant khác nhau"],["S2S","Server-to-Server authentication"]],
+      sources: [{label:"Community: two different tenants", url:"https://community.dynamics.com/forums/thread/details/?threadid=1f6ca27d-9a85-4753-b38d-e4998281b356"}, {label:"Community: multiple Exchange Online", url:"https://community.dynamics.com/forums/thread/details/?threadid=2668ed2f-490b-46ab-83a1-240180f386b5"}]
+    }
+  },
+
+  animations: [
+    { id:"a1", title:"Test &amp; Enable Mailbox", nodes:[
+      {t:"Mailbox record", x:5, y:20}, {t:"Approve", x:25, y:20}, {t:"Test & Enable", x:45, y:20},
+      {t:"Incoming test", x:65, y:10}, {t:"Outgoing test", x:65, y:35}, {t:"ACT test", x:65, y:60}, {t:"Kết quả: Success / Alert", x:85, y:20}
+    ], captions:[
+      "Mở mailbox record của user/queue cần cấu hình.",
+      "Nhấn Approve để cho phép SSS xử lý mailbox này.",
+      "Nhấn Test & Enable để kiểm tra kết nối và bật sync.",
+      "Hệ thống test Incoming (nhận email).",
+      "Hệ thống test Outgoing (gửi email).",
+      "Nếu có Exchange: test Appointments, Contacts, Tasks.",
+      "Thành công → mailbox sẵn sàng; thất bại → xem Alerts để biết lỗi."
+    ]},
+    { id:"a2", title:"Sync cycle &amp; throttling", nodes:[
+      {t:"Mailbox", x:5, y:25}, {t:"Exchange", x:25, y:25}, {t:"Hàng đợi item", x:45, y:25},
+      {t:"Giới hạn concurrent", x:65, y:15}, {t:"Chu kỳ sau", x:65, y:45}, {t:"Item về D365", x:85, y:25}
+    ], captions:[
+      "SSS bắt đầu chu kỳ cho mailbox.",
+      "Kết nối tới Exchange để lấy/gửi item.",
+      "Item được đưa vào hàng đợi xử lý.",
+      "SSS có giới hạn số kết nối song song để tránh làm quá tải mail server.",
+      "Nếu vượt ngưỡng hoặc tải cao, item có thể chờ chu kỳ sau.",
+      "Item được ghi vào D365 khi xử lý xong."
+    ]},
+    { id:"a3", title:"Tracking token &amp; Regarding", nodes:[
+      {t:"Email gửi từ CRM", x:5, y:25}, {t:"Token được chèn", x:25, y:25},
+      {t:"Exchange gửi khách", x:45, y:25}, {t:"Khách reply", x:65, y:25}, {t:"SSS đọc token", x:75, y:45}, {t:"Regarding đúng/sai", x:90, y:25}
+    ], captions:[
+      "Email được tạo trong CRM (Email activity).",
+      "CRM chèn tracking token vào email.",
+      "Email rời Exchange tới khách.",
+      "Khách reply về mailbox.",
+      "SSS đọc token trong reply để nhận diện.",
+      "Token khớp → Regarding đúng; token trùng/lệch → có thể gán nhầm."
+    ]},
+    { id:"a4", title:"Queue mailbox gửi mail nhưng không có Sent activity", nodes:[
+      {t:"Plugin tạo email", x:5, y:25}, {t:"Queue mailbox gửi", x:25, y:25},
+      {t:"Exchange gửi đi", x:45, y:25}, {t:"CRM không intercept", x:65, y:25}, {t:"Không có Sent record", x:85, y:25}
+    ], captions:[
+      "Một plugin hoặc hệ thống ngoài tạo email qua queue mailbox.",
+      "Email được gửi từ queue mailbox (có thể ngoài CRM API).",
+      "Exchange gửi email tới người nhận.",
+      "SSS không tự động ghi nhận email gửi trực tiếp từ Exchange/Outlook nếu không qua CRM API.",
+      "Kết quả: không có Sent Email activity trong CRM cho email đó."
+    ]},
+    { id:"a5", title:"Khác tenant Exchange Online (unsupported)", nodes:[
+      {t:"CRM tenant A", x:5, y:25}, {t:"ESP tới Exchange tenant B", x:30, y:25},
+      {t:"Docs: không hỗ trợ", x:55, y:25}, {t:"Cân nhắc Power Automate/Logic App", x:80, y:25}
+    ], captions:[
+      "CRM nằm ở tenant A.",
+      "Bạn tạo ESP trỏ tới Exchange Online tenant B.",
+      "Tài liệu nêu: kết nối model-driven apps với Exchange Online khác tenant không được hỗ trợ.",
+      "Giải pháp thay thế được cộng đồng/docs gợi ý: dùng Power Automate hoặc Logic App cho tích hợp."
+    ]},
+    { id:"a6", title:"Alert → điều tra → escalate", nodes:[
+      {t:"Alert trên mailbox", x:5, y:25}, {t:"Đọc error code", x:25, y:25},
+      {t:"Kiểm tra lặp lại?", x:45, y:25}, {t:"Transient → chờ ~15 phút", x:65, y:10}, {t:"Persistent → thu thập evidence", x:65, y:45}, {t:"Escalate", x:85, y:45}
+    ], captions:[
+      "Mailbox record xuất hiện Alert.",
+      "Đọc error code (vd: Crm.80040216, ServiceUnavailable, InternalServerTransientError).",
+      "Xác định lỗi có lặp lại qua nhiều chu kỳ không.",
+      "Nếu transient: có thể bỏ qua, chu kỳ sau (~15 phút) thường tự hết.",
+      "Nếu persistent: thu thập LastSyncError, LastSyncErrorCount, thời điểm, Alert text.",
+      "Escalate kèm bằng chứng nếu item cụ thể vẫn không sync."
+    ]}
+  ],
+
+  useCases: [
+    {id:1, cat:"Cấu hình", title:"Tạo ESP nhưng không Approve mailbox", symptom:"Mailbox không sync; Test & Enable có thể fail hoặc không có hiệu lực.", badStep:"Bỏ qua bước Approve, nhấn Test & Enable ngay.", fix:"Vào Mailboxes → chọn mailbox → Approve → sau đó mới Test & Enable.", bp:"Luôn Approve trước; coi Approve là điều kiện tiên quyết. Ghi lại trạng thái Approved trong checklist.", src:"Best practices for SSS"},
+    {id:2, cat:"Cấu hình", title:"Test &amp; Enable fail do thiếu privilege", symptom:"Alert hiển thị lỗi privilege; mailbox không enable được.", badStep:"Cấp quyền tài khoản ESP không đủ (thiếu impersonation hoặc quyền mailbox).", fix:"Đọc Alert để xác định lỗi privilege; cấp quyền theo tài liệu; chạy lại Test & Enable.", bp:"Xác nhận quyền tài khoản ESP trước khi Test & Enable; dùng account có impersonation nếu cần sync ACT.", src:"Official troubleshooting + community"},
+    {id:3, cat:"Cấu hình", title:"Chọn Email Router thay vì SSS", symptom:"Hành vi không như kỳ vọng; có thể không sync đúng.", badStep:"Đặt Incoming/Outgoing = Email Router trong khi môi trường đã dùng SSS.", fix:"Đổi về Server-Side Synchronization; kiểm tra lại mailbox và Test & Enable.", bp:"Trong môi trường online hiện đại, dùng SSS; Email Router là thành phần cũ, không phải lựa chọn ưu tiên.", src:"Official docs + community"},
+    {id:4, cat:"Cấu hình", title:"Default sync method không áp cho user mới", symptom:"User mới tạo mailbox không tự sync dù user cũ đã sync.", badStep:"Giả định System Settings tự áp cho mọi mailbox mới.", fix:"Kiểm tra sync method trên mailbox cụ thể; cấu hình đúng cho user/queue mới.", bp:"Sau khi tạo user/queue mới, kiểm tra mailbox record và Approve/Test & Enable; không giả định default áp dụng.", src:"Official docs"},
+    {id:5, cat:"Cấu hình", title:"Impersonation tắt nhưng kỳ vọng sync ACT", symptom:"Email có thể sync nhưng appointment/contact/task không.", badStep:"Tắt impersonation nhưng vẫn kỳ vọng SSS sync ACT.", fix:"Bật impersonation (nếu dùng account chung) hoặc dùng credential phù hợp; test lại ACT.", bp:"Hiểu rõ impersonation ảnh hưởng ACT; nếu chỉ cần email, POP3/IMAP chỉ sync email.", src:"Official docs"},
+    {id:6, cat:"Cấu hình", title:"Một account không đủ quyền cho nhiều mailbox", symptom:"Một số mailbox sync được, một số không.", badStep:"Dùng một account không có quyền impersonation cho nhiều mailbox.", fix:"Cấp quyền impersonation cho account ESP hoặc dùng credential riêng; kiểm tra từng mailbox.", bp:"Thiết kế account ESP cẩn thận; tránh dùng account thiếu quyền cho nhiều mailbox.", src:"Best practices"},
+    {id:7, cat:"Đồng bộ &amp; Độ trễ", title:"Email đến chậm ~1 giờ, không mất data", symptom:"Email về CRM muộn nhưng cuối cùng vẫn có.", badStep:"Kết luận ngay là mất data hoặc hệ thống lỗi.", fix:"Kiểm tra: data có về sau không? Nếu có, xem tải mailbox, số item, throttling; chờ chu kỳ.", bp:"Phân biệt delay vs mất data; delay có thể do tải/throttling, không nhất thiết lỗi cấu hình.", src:"Community delay thread"},
+    {id:8, cat:"Đồng bộ &amp; Độ trễ", title:"Sync cycle kéo dài do nhiều attachment/item lớn", symptom:"Mailbox sync chậm hơn bình thường; cycle lâu hơn.", badStep:"Cho rằng SSS lỗi; bỏ qua khối lượng item.", fix:"Kiểm tra số lượng attachment/item; giảm tải hoặc chờ; xem xét throttling.", bp:"Với mailbox tải cao, cycle có thể giãn; theo dõi và cân nhắc giới hạn item.", src:"Official frequency doc"},
+    {id:9, cat:"Đồng bộ &amp; Độ trễ", title:"Throttling do forward mailbox gom nhiều hộp thư", symptom:"Một forward mailbox nhận nhiều email, sync chậm.", badStep:"Dùng một forward mailbox cho quá nhiều hộp thư mà không tính tải.", fix:"Giảm tải hoặc chia nhỏ; kiểm tra concurrent connection/throttling.", bp:"Thiết kế forward mailbox có tính đến tải; tránh gom quá nhiều nguồn.", src:"Official docs"},
+    {id:10, cat:"Đồng bộ &amp; Độ trễ", title:"Process Email Received After đặt sai", symptom:"Email cũ không được xử lý; bỏ sót email trước mốc.", badStep:"Đặt Process Email Received After quá gần hoặc sai thời điểm.", fix:"Điều chỉnh setting phù hợp; kiểm tra lại mailbox.", bp:"Hiểu setting này trước khi thay đổi; ghi lại lý do.", src:"Official docs"},
+    {id:11, cat:"Đồng bộ &amp; Độ trễ", title:"Sync job retry liên tục, dashboard không rõ nguyên nhân", symptom:"Mailbox có vẻ retry nhưng không có lỗi rõ ràng trên dashboard.", badStep:"Chỉ nhìn dashboard mà không xem Alert/mailbox fields.", fix:"Xem Alerts, LastSyncError, LastSyncErrorCount; đối chiếu thời điểm.", bp:"Dashboard chỉ là một nguồn; kết hợp Alert + mailbox fields + thời điểm.", src:"Official troubleshooting"},
+    {id:12, cat:"Queue &amp; Forward mailbox", title:"Queue mailbox gửi mail nhưng không có Sent activity", symptom:"Khách nhận email từ queue mailbox; CRM không có Sent email activity.", badStep:"Kỳ vọng SSS tự ghi mọi email rời queue mailbox.", fix:"Xác định email có được gửi qua CRM API (SendEmailRequest) không. Nếu không, SSS không intercept.", bp:"Nếu cần Sent activity, đảm bảo email được tạo/gửi qua CRM (Email activity → Send) hoặc API tương ứng.", src:"Community thread (queue mailbox)"},
+    {id:13, cat:"Queue &amp; Forward mailbox", title:"Reply có token nhưng Regarding gán nhầm", symptom:"Reply được track nhưng Regarding sai record.", badStep:"Token bị trùng/lệch hoặc bị chèn thủ công.", fix:"Kiểm tra token trên email; đối chiếu ActivityId; tránh tái sử dụng token.", bp:"Không sửa token thủ công; để CRM quản lý token; kiểm tra cleanup email activity.", src:"Community thread"},
+    {id:14, cat:"Queue &amp; Forward mailbox", title:"Forward mailbox không tạo queue item", symptom:"Email gửi tới DL/forward mailbox không thành queue item.", badStep:"Dùng DL (distribution list) thay vì mailbox thật.", fix:"Dùng mailbox thực (user/shared/queue) vì CRM chỉ scan mailbox, không scan DL.", bp:"Queue mailbox phải là mailbox thật; không dùng DL làm địa chỉ queue.", src:"Community thread (DL limitation)"},
+    {id:15, cat:"Queue &amp; Forward mailbox", title:"Queue mailbox chưa Approve/Test &amp; Enable", symptom:"Queue không sync; email không thành queue item.", badStep:"Tạo queue nhưng bỏ qua Approve/Test & Enable cho mailbox của queue.", fix:"Approve mailbox của queue → Test & Enable → kiểm tra lại.", bp:"Queue mailbox cũng cần được Approve/Test & Enable như user mailbox.", src:"Community thread + official"},
+    {id:16, cat:"Đa tenant", title:"Exchange Online khác tenant → unsupported", symptom:"SSS không hoạt động hoặc không được hỗ trợ chính thức.", badStep:"Tạo ESP trỏ tới Exchange Online tenant khác và kỳ vọng hỗ trợ đầy đủ.", fix:"Theo docs: model-driven apps + Exchange Online khác tenant không được hỗ trợ. Cân nhắc Power Automate/Logic App.", bp:"Nếu cần cross-tenant, thiết kế bằng Power Automate/Logic App thay vì SSS trực tiếp.", src:"Community thread + docs"},
+    {id:17, cat:"Đa tenant", title:"POP/IMAP cố thay Guest Exchange", symptom:"Email có thể sync một phần nhưng không đủ ACT; không như kỳ vọng.", badStep:"Dùng POP/IMAP cho Guest Exchange để mong sync đầy đủ.", fix:"Hiểu POP3/IMAP chỉ sync email, không sync appointment/contact/task; xem xét Power Automate.", bp:"POP/IMAP là giải pháp hạn chế; không thay thế Exchange cho ACT.", src:"Community thread + official"},
+    {id:18, cat:"Đa tenant", title:"Hybrid on-prem + online: lỗi InvalidSystemUsersOnEmail", symptom:"Lỗi liên quan hybrid khi cấu hình SSS.", badStep:"Cấu hình hybrid mà không kiểm tra scenario được hỗ trợ.", fix:"Kiểm tra Supported/Unsupported scenarios; một số hybrid combo không được hỗ trợ cho SSS.", bp:"Xác nhận scenario (on-prem CRM + Exchange Online, v.v.) trước khi thiết kế.", src:"Community thread (hybrid) — cần kiểm chứng thêm"},
+    {id:19, cat:"Alert &amp; Error code", title:"ExchangeSyncSchedulingConflictsError", symptom:"Alert: “A scheduling conflict was found…”; appointment không sync.", badStep:"Bỏ qua Alert; không xử lý conflict.", fix:"Vào Mailbox → Alerts → hover alert → chọn Yes để ignore conflict và lưu; chờ chu kỳ sau.", bp:"Xử lý Alert ngay; hiểu đây là conflict lịch, không phải lỗi kết nối.", src:"Official troubleshooting (scheduling conflict)"},
+    {id:20, cat:"Alert &amp; Error code", title:"Transient: “An error occurred while synchronizing the item…”", symptom:"Alert lỗi item; có thể kèm 503/InternalServerTransientError.", badStep:"Escalate ngay lập tức.", fix:"Đọc Cause: thường transient; chờ chu kỳ sau (~15 phút). Nếu lặp lại → thu thập evidence và escalate.", bp:"Phân biệt transient vs persistent; không escalate ngay nếu chỉ một chu kỳ.", src:"Official troubleshooting (error occurred while synchronizing)"}
+  ],
+
+  tsg: [
+    {id:"t1", level:100, symptom:"Mailbox không sync", q:"Mailbox đã Approved chưa?", no:"Approve mailbox trước.", yes:"Test & Enable có Success không?", yesGo:"Chuyển sang kiểm tra sync method (Incoming/Outgoing/ACT) có đúng SSS không."},
+    {id:"t2", level:200, symptom:"Sync chậm / trễ", q:"Có mất data không?", no:"Có thể là delay pipeline; chờ chu kỳ, kiểm tra tải/throttling, attachment/item.", yesGo:"Kiểm tra Process Email Received After, filter, folder tracking."},
+    {id:"t3", level:200, symptom:"Gửi từ queue nhưng không có Sent activity", q:"Email có được gửi qua CRM API (SendEmailRequest / Email activity Send) không?", no:"SSS không intercept email gửi trực tiếp từ Exchange/Outlook; không có Sent record là hành vi có thể xảy ra.", yesGo:"Kiểm tra transaction/plugin, SendEmailRequest có rollback không, token có bị lỗi không."},
+    {id:"t4", level:300, symptom:"Alert trên mailbox", q:"Alert là transient (503, InternalServerTransientError, Crm.80040216…) không?", yes:"Chờ chu kỳ sau (~15 phút); nếu hết thì bỏ qua.", no:"Thu thập LastSyncError, LastSyncErrorCode, LastSyncErrorCount; kiểm tra quyền/ESP; escalate nếu persistent."},
+    {id:"t5", level:400, symptom:"Khác tenant Exchange Online", q:"CRM và Exchange có cùng tenant không?", yes:"SSS cùng tenant là cấu hình được hỗ trợ.", no:"Docs: model-driven apps + Exchange Online khác tenant không được hỗ trợ; cân nhắc Power Automate/Logic App."},
+    {id:"t6", level:300, symptom:"ExchangeSyncSchedulingConflictsError", q:"Bạn có thấy Alert conflict trên mailbox không?", yes:"Vào Alerts → hover → chọn Yes để ignore conflict; chờ chu kỳ sau.", no:"Kiểm tra lại mailbox record và dashboard; xác nhận conflict lịch."},
+    {id:"t7", level:100, symptom:"Test & Enable fail", q:"Alert có nhắc privilege/impersonation không?", yes:"Cấp quyền theo tài liệu; chạy lại Test & Enable.", no:"Kiểm tra secure connection, endpoint, credential; xem Alert chi tiết."},
+    {id:"t8", level:200, symptom:"Forward mailbox không tạo queue item", q:"Địa chỉ queue là mailbox thật hay DL?", yes:"Nếu là DL, đổi sang mailbox thật (CRM không scan DL).", no:"Kiểm tra Approve/Test & Enable cho mailbox của queue; kiểm tra rule/forward."}
+  ],
+
+  quiz: [
+    {l:0, q:"SSS là gì?", o:["Cơ chế đồng bộ trực tiếp giữa Dynamics 365 và mail server","Một loại email template","Một plugin gửi mail","Một dashboard"], a:0, ex:"SSS đồng bộ trực tiếp D365 ↔ mail server, không cần Outlook client.", src:"Server-side synchronization (official)"},
+    {l:0, q:"Tracking token dùng để làm gì?", o:["Nhận diện reply và gắn Regarding","Mã hóa email","Nén attachment","Tăng tốc sync"], a:0, ex:"Token giúp SSS nhận diện reply thuộc email/activity nào.", src:"Community thread (queue)"},
+    {l:0, q:"Email gửi trực tiếp từ Outlook/Exchange có tự động thành Sent activity trong CRM không?", o:["Không, trừ khi qua CRM API/Email activity","Có, luôn luôn","Chỉ khi bật folder tracking","Chỉ với queue mailbox"], a:0, ex:"SSS không intercept email gửi trực tiếp từ Exchange/Outlook nếu không qua CRM API.", src:"Community thread (queue)"},
+    {l:0, q:"POP3/IMAP sync được gì?", o:["Chỉ email","Email + appointment + contact + task","Chỉ appointment","Không sync gì"], a:0, ex:"POP3 chỉ sync email; Exchange mới sync ACT.", src:"Official SSS doc"},
+    {l:0, q:"Mailbox entity đại diện cho gì?", o:["Hộp thư user/queue trong Dataverse","Một email activity","Một queue item","Một ESP"], a:0, ex:"Mailbox là record đại diện hộp thư được SSS xử lý.", src:"Mailbox entity reference"},
+    {l:0, q:"Ai là người cấu hình sync method cho mailbox?", o:["Admin (System Settings / Mailbox record)","End user","Khách hàng","Exchange admin"], a:0, ex:"Admin cấu hình sync method; user không tự đổi.", src:"System Settings Email tab"},
+    {l:0, q:"SSS có cần Outlook client không?", o:["Không, chạy server-side","Có, bắt buộc","Chỉ khi sync ACT","Chỉ khi dùng POP3"], a:0, ex:"SSS chạy phía server, không phụ thuộc Outlook client.", src:"Official SSS doc"},
+    {l:0, q:"Một mailbox có thể map tới bao nhiêu D365 user?", o:["Một","Hai","Không giới hạn","Năm"], a:0, ex:"Một mailbox chỉ map tới một user; một user chỉ map tới một mailbox.", src:"Official SSS doc"},
+    {l:100, q:"Thứ tự đúng để enable mailbox?", o:["Approve → Test & Enable","Test & Enable → Approve","Approve → Email Router","Chỉ Test & Enable"], a:0, ex:"Approve trước, sau đó Test & Enable.", src:"Best practices for SSS"},
+    {l:100, q:"Test & Enable kiểm tra những gì?", o:["Incoming, Outgoing, ACT (nếu Exchange)","Chỉ Incoming","Chỉ Outgoing","Chỉ quyền admin"], a:0, ex:"Test & Enable kiểm tra kết nối đến/đi và ACT nếu có.", src:"Official docs"},
+    {l:100, q:"Nếu Test & Enable fail, xem ở đâu trước?", o:["Alerts trên mailbox record","Event Viewer","Outlook","Excel"], a:0, ex:"Alert trên mailbox record chứa error code và cause.", src:"Official troubleshooting"},
+    {l:100, q:"Trong môi trường online hiện đại, lựa chọn sync nào được ưu tiên?", o:["Server-Side Synchronization","Email Router","Outlook client","POP3"], a:0, ex:"SSS là cơ chế hiện tại; Email Router cũ.", src:"Official docs + community"},
+    {l:100, q:"Incoming Email nên đặt là gì để SSS xử lý?", o:["Server-Side Synchronization","Email Router","None","POP3"], a:0, ex:"Đặt SSS cho Incoming/Outgoing nếu muốn SSS xử lý.", src:"System Settings Email tab"},
+    {l:100, q:"Appointments, Contacts, Tasks chỉ khả dụng khi nào?", o:["Khi dùng Exchange","Khi dùng POP3","Khi dùng IMAP","Luôn luôn"], a:0, ex:"ACT sync khả dụng với Exchange; POP3 chỉ email.", src:"Official SSS doc"},
+    {l:100, q:"Nếu mailbox chưa Approve, Test & Enable có thể…", o:["Fail hoặc không có hiệu lực","Luôn thành công","Tự động Approve","Xóa mailbox"], a:0, ex:"Approve là điều kiện tiên quyết.", src:"Best practices"},
+    {l:100, q:"Ai cần Approve mailbox?", o:["Admin","End user","Khách","Exchange admin"], a:0, ex:"Admin thực hiện Approve.", src:"Official docs"},
+    {l:200, q:"Sync cycle bình thường khoảng bao lâu?", o:["~5 phút, dao động 2–12 phút","1 giây","1 giờ","24 giờ"], a:0, ex:"Official doc: thường 5 phút, giảm còn 2 khi nhiều thư, tăng tới 12 khi ít hoạt động.", src:"Official frequency doc"},
+    {l:200, q:"Delay 1 giờ nhưng data vẫn về. Kết luận hợp lý nhất?", o:["Có thể là delay pipeline/throttling, không nhất thiết mất data","Chắc chắn mất data","SSS hỏng hoàn toàn","Cần xóa mailbox"], a:0, ex:"Community thread ghi nhận delay nhưng data vẫn về.", src:"Community delay thread"},
+    {l:200, q:"Yếu tố nào ảnh hưởng thời gian sync?", o:["Số item/attachment và tải mailbox","Màu giao diện","Tên user","Số tab trình duyệt"], a:0, ex:"Tải mailbox và attachment ảnh hưởng cycle.", src:"Official frequency doc"},
+    {l:200, q:"Queue mailbox gửi mail nhưng không có Sent activity. Nguyên nhân khả năng nhất?", o:["Email gửi ngoài CRM API, SSS không intercept","CRM bị lỗi database","Exchange bị down","Tracking token bị xóa"], a:0, ex:"SSS không ghi email gửi trực tiếp từ Exchange/Outlook.", src:"Community thread (queue)"},
+    {l:200, q:"DL (distribution list) có dùng làm queue mailbox được không?", o:["Không, CRM chỉ scan mailbox thật","Có, luôn được","Có, nếu Approve","Có, nếu Test & Enable"], a:0, ex:"CRM không scan DL; cần mailbox thật.", src:"Community thread (DL)"},
+    {l:200, q:"Forward mailbox gom quá nhiều hộp thư có thể gây gì?", o:["Throttling/tải cao, sync chậm","Tự động tăng tốc","Không ảnh hưởng","Xóa token"], a:0, ex:"Tải cao có thể dẫn tới throttling.", src:"Official docs"},
+    {l:200, q:"Process Email Received After dùng để làm gì?", o:["Giới hạn email cũ hơn mốc sẽ không xử lý","Tăng tốc sync","Mã hóa email","Xóa attachment"], a:0, ex:"Setting này kiểm soát email received sau mốc.", src:"Official docs"},
+    {l:200, q:"Queue mailbox cũng cần gì để sync?", o:["Approve + Test & Enable","Chỉ tạo queue","Chỉ cần ESP","Không cần gì"], a:0, ex:"Queue mailbox cũng cần Approve/Test & Enable.", src:"Community + official"},
+    {l:300, q:"Alert “An error occurred while synchronizing the item…” thường là?", o:["Transient, có thể tự hết ở chu kỳ sau (~15 phút)","Lỗi vĩnh viễn, phải xóa mailbox","Lỗi do user","Lỗi do token"], a:0, ex:"Official doc: thường temporary, chu kỳ sau ~15 phút.", src:"Official troubleshooting"},
+    {l:300, q:"Ba trường nào trên Mailbox giúp phân biệt transient vs persistent?", o:["LastSyncError, LastSyncErrorCode, LastSyncErrorCount","Name, Email, Phone","CreatedOn, ModifiedOn, Owner","Incoming, Outgoing, ACT"], a:0, ex:"Các trường này phản ánh lỗi sync gần nhất và số lần lặp.", src:"Mailbox entity reference"},
+    {l:300, q:"ExchangeSyncSchedulingConflictsError xử lý thế nào?", o:["Mailbox → Alerts → hover → chọn Yes để ignore conflict","Xóa appointment","Tắt SSS","Đổi ESP"], a:0, ex:"Chọn Yes trên Alert để ignore conflict và lưu.", src:"Official troubleshooting (scheduling conflict)"},
+    {l:300, q:"Nếu Alert transient lặp lại nhiều chu kỳ, bạn nên?", o:["Thu thập evidence và escalate","Bỏ qua mãi mãi","Xóa mailbox","Tắt tracking"], a:0, ex:"Persistent cần can thiệp; thu thập LastSyncError/count/thời điểm.", src:"Official troubleshooting"},
+    {l:300, q:"Khi nào có thể bỏ qua Alert transient?", o:["Khi nó không lặp lại ở chu kỳ sau (~15 phút)","Luôn luôn","Khi user yêu cầu","Khi mailbox mới"], a:0, ex:"Official: nếu không persist ở chu kỳ sau, có thể bỏ qua.", src:"Official troubleshooting"},
+    {l:300, q:"Bằng chứng nào KHÔNG cần cho TSG L300+?", o:["Màu yêu thích của user","LastSyncError","Thời điểm lỗi","Alert text"], a:0, ex:"Màu yêu thích không liên quan; cần error fields và thời điểm.", src:"TSG evidence list"},
+    {l:300, q:"Case tốt thường có LastSyncErrorCount thế nào?", o:["Về 0 và LastSuccessfulSyncCompletedOn cập nhật","Luôn tăng","Không bao giờ cập nhật","Luôn bằng 1"], a:0, ex:"Case tốt: count về 0, last success gần đây.", src:"Mailbox entity reference"},
+    {l:300, q:"Nếu item cụ thể vẫn không sync sau nhiều chu kỳ, nên?", o:["Escalate kèm mailbox evidence","Chờ thêm 1 năm","Xóa item","Đổi theme"], a:0, ex:"Persistent item-level issue cần escalate.", src:"Official troubleshooting"},
+    {l:300, q:"Crm.80040216 thường xuất hiện trong Alert nào?", o:["An error occurred while synchronizing the item","Scheduling conflict","Queue item deleted","Token mismatch"], a:0, ex:"Official doc liệt kê Crm.80040216 trong nhóm Alert sync item.", src:"Official troubleshooting"},
+    {l:400, q:"CRM tenant A + Exchange Online tenant B. Theo docs, thế nào?", o:["Không được hỗ trợ cho model-driven apps","Luôn được hỗ trợ","Chỉ cần Approve","Chỉ cần Test & Enable"], a:0, ex:"Docs nêu kết nối model-driven apps với Exchange Online khác tenant không được hỗ trợ.", src:"Community thread + docs"},
+    {l:400, q:"Giải pháp thay thế được gợi ý cho cross-tenant là gì?", o:["Power Automate hoặc Logic App","Xóa tenant","Dùng POP3","Tắt SSS"], a:0, ex:"Community/docs gợi ý Power Automate/Logic App.", src:"Community thread"},
+    {l:400, q:"Cross-tenant có ảnh hưởng App for Outlook không?", o:["Có, App for Outlook跨 tenant không được hỗ trợ","Không, luôn hỗ trợ","Chỉ ảnh hưởng POP3","Chỉ ảnh hưởng queue"], a:0, ex:"Community: cross-tenant không hỗ trợ App for Outlook.", src:"Community thread (security/App for Outlook)"},
+    {l:400, q:"SSS có giới hạn gì về kết nối song song?", o:["Có connection throttling để tránh quá tải mail server","Không giới hạn","Chỉ giới hạn theo user","Chỉ giới hạn theo ngày"], a:0, ex:"Official doc nêu connection throttling và giới hạn parallel connections.", src:"Official SSS doc"},
+    {l:400, q:"Một D365 user map tối đa bao nhiêu mailbox?", o:["Một","Hai","Không giới hạn","Mười"], a:0, ex:"Một user chỉ map tới một Exchange/POP3 mailbox.", src:"Official SSS doc"},
+    {l:400, q:"Hybrid nào được nêu là không hỗ trợ cho SSS (theo community/docs)?", o:["CRM Online + Exchange Online khác tenant","CRM Online + Exchange Online cùng tenant","On-prem + on-prem","Cùng tenant"], a:0, ex:"Community: cross-tenant online không được hỗ trợ; hybrid cũng có giới hạn.", src:"Community thread (supported/unsupported)"},
+    {l:400, q:"Khi nào nên chọn Power Automate thay vì SSS cross-tenant?", o:["Khi cần tích hợp không được hỗ trợ chính thức hoặc kiểm soát luồng","Khi muốn sync nhanh hơn 1 giây","Khi muốn bỏ Exchange","Khi muốn xóa token"], a:0, ex:"Power Automate/Logic App là hướng thay thế cho cross-tenant.", src:"Community thread"}
+  ]
+};
+
+/* ============================================================
+   ENGINE — Tabs
+   ============================================================ */
+const tabs = document.querySelectorAll('nav.tabs button');
+const panels = document.querySelectorAll('.tabpanel');
+tabs.forEach(btn => btn.addEventListener('click', () => {
+  tabs.forEach(b => b.setAttribute('aria-selected','false'));
+  btn.setAttribute('aria-selected','true');
+  panels.forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+}));
+
+/* ============================================================
+   TAB 1: CONCEPT render + level switch
+   ============================================================ */
+function renderConcept(level){
+  const d = DATA.concept[level];
+  const html = `
+    <h3>${d.title}</h3>
+    <div class="grid2">
+      <div><h4>Ví dụ đời thường</h4><p>${d.everyday}</p></div>
+      <div><h4>Ví dụ công việc thực tế</h4><p>${d.work}</p></div>
+    </div>
+    <div class="grid2">
+      <div><h4>Sơ đồ luồng</h4><p>${d.flow.map((s,i)=>`<span class="badge">${i+1}. ${s}</span>`).join(' → ')}</p></div>
+      <div><h4>Vị trí trong Dynamics</h4><p>${d.position}</p></div>
+    </div>
+    <div class="grid2">
+      <div><h4>Hiểu lầm hay gặp</h4><p>${d.misconception}</p></div>
+      <div><h4>Câu tự kiểm tra</h4><p>${d.selfcheck}</p></div>
+    </div>
+    <details><summary>Thuật ngữ (lần đầu xuất hiện)</summary><ul>${d.terms.map(t=>`<li><b>${t[0]}</b>: ${t[1]}</li>`).join('')}</ul></details>
+    <div class="src">Nguồn: ${d.sources.map(s=>`<a href="${s.url}" target="_blank" rel="noopener">${s.label}</a>`).join(' · ')}</div>
+  `;
+  document.getElementById('concept-content').innerHTML = html;
+}
+document.querySelectorAll('#concept-levelbar button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#concept-levelbar button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    renderConcept(Number(b.dataset.level));
+  });
+});
+renderConcept(0);
+
+/* ============================================================
+   ANIMATIONS — engine dùng chung
+   ============================================================ */
+const animState = {};
+function renderAnimations(){
+  const container = document.getElementById('anim-container');
+  container.innerHTML = DATA.animations.map(a=>`
+    <div class="anim-box" data-anim="${a.id}">
+      <h4 style="color:var(--text)">${a.title}</h4>
+      <div class="anim-stage" id="stage-${a.id}">
+        ${a.nodes.map((n,i)=>`<div class="anim-node" id="node-${a.id}-${i}" style="left:${n.x}%;top:${n.y}%">${n.t}</div>`).join('')}
+      </div>
+      <div class="anim-caption" id="cap-${a.id}">Nhấn Play để bắt đầu.</div>
+      <div class="progress"><i id="prog-${a.id}"></i></div>
+      <div class="btn-row">
+        <button class="btn" data-act="play" data-aid="${a.id}">▶ Play</button>
+        <button class="btn" data-act="pause" data-aid="${a.id}">⏸ Pause</button>
+        <button class="btn" data-act="back" data-aid="${a.id}">◀ Back</button>
+        <button class="btn" data-act="next" data-aid="${a.id}">Next ▶</button>
+        <span class="badge" id="stepbadge-${a.id}">0 / ${a.captions.length}</span>
+      </div>
+    </div>
+  `).join('');
+  DATA.animations.forEach(a=>{ animState[a.id] = {step:-1, timer:null, playing:false}; });
+  container.querySelectorAll('button[data-act]').forEach(btn=>{
+    btn.addEventListener('click',()=>handleAnim(btn.dataset.act, btn.dataset.aid));
+  });
+}
+function updateAnim(aid){
+  const a = DATA.animations.find(x=>x.id===aid);
+  const st = animState[aid];
+  a.nodes.forEach((n,i)=>{
+    const el = document.getElementById(`node-${aid}-${i}`);
+    el.classList.toggle('active', i===st.step);
+    el.classList.toggle('done', i<st.step);
+  });
+  document.getElementById(`cap-${aid}`).textContent = st.step>=0 ? a.captions[st.step] : 'Nhấn Play để bắt đầu.';
+  document.getElementById(`prog-${aid}`).style.width = ((st.step+1)/a.captions.length*100)+'%';
+  document.getElementById(`stepbadge-${aid}`).textContent = `${st.step+1} / ${a.captions.length}`;
+}
+function handleAnim(act, aid){
+  const st = animState[aid];
+  const a = DATA.animations.find(x=>x.id===aid);
+  if(act==='play'){
+    if(st.playing) return;
+    st.playing = true;
+    if(st.step >= a.captions.length-1) st.step = -1;
+    st.timer = setInterval(()=>{
+      if(st.step < a.captions.length-1){ st.step++; updateAnim(aid); }
+      else { clearInterval(st.timer); st.playing=false; }
+    }, 1100);
+    updateAnim(aid);
+  }
+  if(act==='pause'){
+    clearInterval(st.timer); st.playing=false;
+  }
+  if(act==='back'){
+    clearInterval(st.timer); st.playing=false;
+    if(st.step>0){ st.step--; updateAnim(aid); }
+  }
+  if(act==='next'){
+    clearInterval(st.timer); st.playing=false;
+    if(st.step < a.captions.length-1){ st.step++; updateAnim(aid); }
+  }
+}
+renderAnimations();
+
+/* ============================================================
+   TAB 2: MOCK CONFIG — hướng dẫn + báo lỗi thứ tự
+   ============================================================ */
+(function(){
+  let approved = false;
+  const btnA = document.getElementById('btn-approve');
+  const btnT = document.getElementById('btn-test');
+  const fb = document.getElementById('mock-feedback');
+  const hint = document.getElementById('mock-hint');
+  btnA.addEventListener('click',()=>{
+    approved = true;
+    btnA.classList.remove('blink');
+    btnT.classList.add('blink');
+    hint.innerHTML = 'Đã Approve. Bây giờ nhấn <b>Test &amp; Enable</b>.';
+    fb.innerHTML = '<div class="okmsg">Mailbox đã được Approve (mô phỏng).</div>';
+  });
+  btnT.addEventListener('click',()=>{
+    if(!approved){
+      fb.innerHTML = '<div class="err">Lỗi thứ tự: chưa Approve mailbox. Hãy Approve trước rồi mới Test &amp; Enable.</div>';
+      btnA.classList.add('blink');
+      return;
+    }
+    const inc = document.getElementById('dd-incoming').value;
+    const out = document.getElementById('dd-outgoing').value;
+    const act = document.getElementById('dd-act').value;
+    const esp = document.getElementById('dd-esp').value;
+    let errs = [];
+    if(inc!=='Server-Side Synchronization') errs.push('Incoming nên là Server-Side Synchronization.');
+    if(out!=='Server-Side Synchronization') errs.push('Outgoing nên là Server-Side Synchronization.');
+    if(esp.includes('different tenant')) errs.push('Exchange Online khác tenant: không được hỗ trợ chính thức cho model-driven apps.');
+    if(errs.length){
+      fb.innerHTML = '<div class="err">'+errs.map(e=>'• '+e).join('<br>')+'</div>';
+    } else {
+      fb.innerHTML = '<div class="okmsg">Test &amp; Enable thành công (mô phỏng). Mailbox sẵn sàng SSS.</div>';
+      btnT.classList.remove('blink');
+    }
+  });
+  btnA.classList.add('blink');
+})();
+
+/* ============================================================
+   TAB 3: USE CASES
+   ============================================================ */
+(function(){
+  const el = document.getElementById('uc-list');
+  el.innerHTML = DATA.useCases.map(uc=>`
+    <details class="uc">
+      <summary>#${uc.id} [${uc.cat}] ${uc.title}</summary>
+      <p class="symptom"><b>Triệu chứng:</b> ${uc.symptom}</p>
+      <p class="symptom"><b>Bước lỗi:</b> <span class="stepbad">${uc.badStep}</span></p>
+      <p class="fix"><b>Cách sửa / kiểm tra:</b> ${uc.fix}</p>
+      <p class="bp"><b>Best practice:</b> ${uc.bp}</p>
+      <p class="src">Nguồn tham khảo: ${uc.src}</p>
+    </details>
+  `).join('');
+})();
+
+/* ============================================================
+   TAB 4: TSG — search + filter + cây quyết định
+   ============================================================ */
+let tsgLevel = 'all', tsgQuery = '';
+function renderTSG(){
+  const tree = document.getElementById('tsg-tree');
+  const items = DATA.tsg.filter(n=>{
+    const okL = tsgLevel==='all' || n.level===Number(tsgLevel);
+    const okQ = !tsgQuery || (n.symptom+n.q+(n.yes||'')+(n.no||'')+(n.yesGo||'')).toLowerCase().includes(tsgQuery);
+    return okL && okQ;
+  });
+  tree.innerHTML = items.map(n=>`
+    <div class="tree-node">
+      <div class="tree-q">[L${n.level}] ${n.symptom}</div>
+      <div class="tree-branch"><b>Hỏi:</b> ${n.q}</div>
+      <div class="tree-branch"><b>Yes:</b> ${n.yes || '→ ' + (n.yesGo||'')}</div>
+      <div class="tree-branch"><b>No:</b> ${n.no}</div>
+      ${n.yesGo && n.yes ? `<div class="tree-branch"><b>Yes → tiếp:</b> ${n.yesGo}</div>` : ''}
+    </div>
+  `).join('') || '<p class="src">Không có kết quả. Thử từ khóa khác.</p>';
+}
+document.getElementById('tsg-search').addEventListener('input',e=>{ tsgQuery = e.target.value.toLowerCase(); renderTSG(); });
+document.querySelectorAll('#tsg-levelbar button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#tsg-levelbar button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    tsgLevel = b.dataset.tlevel;
+    renderTSG();
+  });
+});
+renderTSG();
+
+/* ============================================================
+   TAB 5: QUIZ — đảo đáp án, chấm điểm, bảng yếu
+   ============================================================ */
+let quizAnswers = {};
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function renderQuiz(){
+  const el = document.getElementById('quiz-list');
+  quizAnswers = {};
+  el.innerHTML = DATA.quiz.map((q,idx)=>{
+    const opts = shuffle(q.o.map((text,i)=>({text, original:i})));
+    return `
+      <div class="q-item" data-q="${idx}">
+        <div class="meta">Level ${q.l} · Câu ${idx+1}/${DATA.quiz.length}</div>
+        <div class="qtext">${q.q}</div>
+        <div class="q-opts">
+          ${opts.map((o,oi)=>`<button class="q-opt" data-q="${idx}" data-original="${o.original}">${o.text}</button>`).join('')}
+        </div>
+        <div class="q-explain" id="ex-${idx}"></div>
+      </div>
+    `;
+  }).join('');
+  el.querySelectorAll('.q-opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const qi = Number(btn.dataset.q);
+      const chosen = Number(btn.dataset.original);
+      const q = DATA.quiz[qi];
+      const box = btn.closest('.q-item');
+      box.querySelectorAll('.q-opt').forEach(x=>x.disabled=true);
+      quizAnswers[qi] = chosen;
+      box.querySelectorAll('.q-opt').forEach(x=>{
+        if(Number(x.dataset.original)===q.a) x.classList.add('correct');
+        else if(Number(x.dataset.original)===chosen && chosen!==q.a) x.classList.add('wrong');
+      });
+      const ex = document.getElementById(`ex-${qi}`);
+      ex.classList.add('show');
+      ex.innerHTML = (chosen===q.a ? '✅ Đúng. ' : '❌ Sai. ') + q.ex + ` <span class="src">Nguồn: ${q.src}</span>`;
+    });
+  });
+  document.getElementById('quiz-result').innerHTML = '';
+}
+document.getElementById('quiz-submit').addEventListener('click',()=>{
+  let total = DATA.quiz.length, correct = 0;
+  const byLevel = {0:{c:0,t:0},100:{c:0,t:0},200:{c:0,t:0},300:{c:0,t:0},400:{c:0,t:0}};
+  DATA.quiz.forEach((q,idx)=>{
+    byLevel[q.l].t++;
+    if(quizAnswers[idx]===q.a){ correct++; byLevel[q.l].c++; }
+  });
+  const pct = Math.round(correct/total*100);
+  let rows = Object.entries(byLevel).map(([l,v])=>{
+    const p = Math.round(v.c/v.t*100);
+    const weak = p<60 ? 'bad' : p<80 ? 'warn' : 'ok';
+    return `<tr><td>L${l}</td><td>${v.c}/${v.t}</td><td><span class="badge ${weak}">${p}%</span></td></tr>`;
+  }).join('');
+  document.getElementById('quiz-result').innerHTML = `
+    <h3>Kết quả: ${correct}/${total} (${pct}%)</h3>
+    <table class="score-table"><thead><tr><th>Level</th><th>Đúng/Tổng</th><th>Tỷ lệ</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="src">Level có tỷ lệ thấp là điểm yếu cần ôn lại. Nhấn “Làm lại” để đảo đáp án.</p>
+  `;
+});
+document.getElementById('quiz-reset').addEventListener('click',renderQuiz);
+renderQuiz();
+</script>
+</body>
+</html>
