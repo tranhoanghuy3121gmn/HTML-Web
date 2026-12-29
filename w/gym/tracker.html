@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MuscleLog — Progressive Overload</title>
+<style>
+:root{
+  --bg:#f4ede0;--card:#fffaf0;--card2:#f0e7d5;--ink:#1c1917;--muted:#78716c;
+  --accent:#e05a2b;--accent-bg:#fdece5;--green:#2d8a56;--green-bg:#e3f5eb;
+  --border:#e6dcc8;--btn:#1c1917;--btn-ink:#fffaf0;--shadow:0 4px 14px rgba(28,25,23,.07);
+}
+[data-theme="dark"]{
+  --bg:#121212;--card:#1e1e1e;--card2:#2a2a2a;--ink:#f5f5f4;--muted:#a8a29e;
+  --accent:#ff6b3d;--accent-bg:#381f17;--green:#38b76f;--green-bg:#162e21;
+  --border:#303030;--btn:#f5f5f4;--btn-ink:#121212;--shadow:0 4px 16px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100dvh;overflow-x:hidden}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:12px 14px 88px}
+
+/* Header */
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.brand{font-size:19px;font-weight:800;letter-spacing:-.4px;display:flex;align-items:center;gap:6px}
+.brand span{font-size:11px;font-weight:700;background:var(--accent-bg);color:var(--accent);padding:2px 7px;border-radius:99px}
+.hdr-acts{display:flex;gap:6px}
+.icon-btn{border:1px solid var(--border);background:var(--card);border-radius:12px;height:36px;min-width:36px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:600;cursor:pointer}
+.icon-btn:active{transform:scale(.95)}
+
+/* Body Map Card */
+.map-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);margin-bottom:12px;display:flex;align-items:center;gap:14px}
+.map-svg{width:92px;height:112px;flex-shrink:0}
+.m-part{fill:var(--green);opacity:.85;stroke:var(--card);stroke-width:1.6;cursor:pointer;transition:opacity .15s}
+.m-part.tired{fill:var(--accent);opacity:1}
+.m-part.sel{stroke:var(--ink);stroke-width:2.4}
+.map-info{flex:1;min-width:0}
+.map-title{font-size:14px;font-weight:700;margin-bottom:4px}
+.map-sub{font-size:12px;color:var(--muted);line-height:1.4;margin-bottom:8px}
+.legend{display:flex;gap:10px;font-size:11px;font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+
+/* Search & Filters */
+.search-row{display:flex;gap:8px;margin-bottom:8px}
+.search-in{flex:1;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:10px 12px;font-size:15px;outline:none}
+.search-in:focus{border-color:var(--accent)}
+.add-btn{background:var(--btn);color:var(--btn-ink);border:none;border-radius:13px;padding:0 14px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{border:1px solid var(--border);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pill.on{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+
+/* Exercise List */
+.list{display:flex;flex-direction:column;gap:8px}
+.ex-item{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;box-shadow:var(--shadow)}
+.ex-item:active{transform:scale(.99)}
+.ex-main{flex:1;min-width:0}
+.ex-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ex-meta{font-size:12px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--card2);color:var(--muted)}
+.badge.up{background:var(--accent-bg);color:var(--accent)}
+.badge.done{background:var(--green-bg);color:var(--green)}
+.pin-btn{background:none;border:none;font-size:18px;padding:4px 6px;cursor:pointer;opacity:.35}
+.pin-btn.on{opacity:1}
+
+/* Workout View (MuscleDex Style) */
+.wo-view{display:none;flex-direction:column;gap:12px}
+.wo-view.show{display:flex}
+.home-view.hide{display:none}
+.wo-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.back-btn{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer}
+
+.prompt-banner{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;font-size:14px;font-weight:700;line-height:1.4;text-align:center}
+.prompt-banner.up{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+
+.deck-card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:18px 16px;box-shadow:var(--shadow)}
+.set-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.set-dots{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.s-dot{height:12px;flex:1;min-width:18px;max-width:34px;border-radius:6px;background:var(--card2);transition:background .2s}
+.s-dot.done{background:var(--accent)}
+.s-dot.extra{background:var(--green)}
+.set-count{font-size:15px;font-weight:800;color:var(--accent);white-space:nowrap}
+
+.ctrl-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:10px;margin-bottom:14px}
+.ctrl-box{background:var(--card2);border-radius:18px;padding:12px 10px;text-align:center}
+.ctrl-lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.val-input{width:100%;background:transparent;border:none;text-align:center;font-size:34px;font-weight:900;letter-spacing:-1px;outline:none;padding:2px 0}
+.step-row{display:flex;gap:6px;margin-top:8px}
+.step-btn{flex:1;height:44px;border:1px solid var(--border);background:var(--card);border-radius:12px;font-size:20px;font-weight:800;cursor:pointer}
+.step-btn:active{transform:scale(.94);background:var(--accent-bg)}
+
+.check-btn{width:100%;height:62px;border:none;border-radius:18px;background:var(--btn);color:var(--btn-ink);font-size:28px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.check-btn:active{transform:scale(.98);opacity:.9}
+
+/* Rest Timer */
+.timer-bar{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.timer-val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--accent)}
+.t-opts{display:flex;gap:5px}
+.t-btn{border:1px solid var(--border);background:var(--card2);border-radius:9px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer}
+.t-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Today & History */
+.sec-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+.sec-title{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.log-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);font-size:14px}
+.log-row:first-of-type{border-top:none}
+.del-x{background:none;border:none;color:var(--muted);font-size:16px;padding:4px 8px;cursor:pointer}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:10px}
+.modal-bg.show{display:flex}
+.modal{width:100%;max-width:460px;background:var(--card);border-radius:20px;padding:16px;max-height:86dvh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.m-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.m-hdr h3{margin:0;font-size:17px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:10px 12px;font-size:14px;outline:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pri-btn{width:100%;padding:12px;border:none;border-radius:13px;background:var(--accent);color:#fff;font-weight:800;font-size:15px;cursor:pointer;margin-top:6px}
+.sec-btn{width:100%;padding:10px;border:1px solid var(--border);border-radius:13px;background:var(--card2);font-weight:700;font-size:14px;cursor:pointer;margin-top:6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="brand">💪 MuscleLog <span id="todayCount">0 hiệp</span></div>
+    <div class="hdr-acts">
+      <button class="icon-btn" id="btnBackup" title="Sao lưu">💾</button>
+      <button class="icon-btn" id="btnTheme" title="Đổi giao diện">🌙</button>
+    </div>
+  </div>
+
+  <!-- HOME VIEW -->
+  <div class="home-view" id="homeView">
+    <!-- Muscle Map -->
+    <div class="map-card">
+      <svg class="map-svg" viewBox="0 0 100 125" aria-label="Bản đồ cơ">
+        <!-- Head -->
+        <circle cx="50" cy="12" r="8" fill="var(--card2)" stroke="var(--border)" stroke-width="1.5"/>
+        <!-- Shoulders -->
+        <rect class="m-part" data-m="shoulders" x="21" y="23" width="14" height="14" rx="6"/>
+        <rect class="m-part" data-m="shoulders" x="65" y="23" width="14" height="14" rx="6"/>
+        <!-- Chest -->
+        <rect class="m-part" data-m="chest" x="35" y="24" width="30" height="17" rx="5"/>
+        <!-- Back (lats sides) -->
+        <path class="m-part" data-m="back" d="M31,37 L36,37 L36,56 L30,50 Z M69,37 L64,37 L64,56 L70,50 Z"/>
+        <!-- Abs -->
+        <rect class="m-part" data-m="abs" x="37" y="42" width="26" height="23" rx="5"/>
+        <!-- Arms -->
+        <rect class="m-part" data-m="arms" x="18" y="38" width="11" height="31" rx="5"/>
+        <rect class="m-part" data-m="arms" x="71" y="38" width="11" height="31" rx="5"/>
+        <!-- Legs -->
+        <rect class="m-part" data-m="legs" x="34" y="67" width="14" height="50" rx="6"/>
+        <rect class="m-part" data-m="legs" x="52" y="67" width="14" height="50" rx="6"/>
+      </svg>
+      <div class="map-info">
+        <div class="map-title" id="mapStatus">Sẵn sàng tập luyện</div>
+        <div class="map-sub">Chạm vào nhóm cơ trên hình để lọc nhanh. Nhóm cơ mới tập trong 48h sẽ chuyển cam.</div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--accent)"></i>Đang hồi phục</span>
+          <span><i class="dot" style="background:var(--green)"></i>Sẵn sàng</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search & Add -->
+    <div class="search-row">
+      <input class="search-in" id="searchIn" type="search" placeholder="Tìm máy tập (vd: Leg Press, Ngực...)">
+      <button class="add-btn" id="btnAddEx">+ Máy</button>
+    </div>
+
+    <!-- Muscle Filter Pills -->
+    <div class="pills" id="musclePills"></div>
+    <!-- Equipment Filter Pills -->
+    <div class="pills" id="equipPills"></div>
+
+    <!-- Exercise List -->
+    <div class="list" id="exList"></div>
+  </div>
+
+  <!-- WORKOUT VIEW -->
+  <div class="wo-view" id="woView">
+    <div class="wo-top">
+      <button class="back-btn" id="btnBack">← Danh sách</button>
+      <div style="display:flex;gap:6px">
+        <button class="icon-btn" id="btnWoPin">☆</button>
+        <button class="icon-btn" id="btnWoEdit">⚙️ Cài đặt</button>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size:21px;font-weight:900;line-height:1.2" id="woName"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:3px" id="woSub"></div>
+    </div>
+
+    <div class="prompt-banner" id="woPrompt"></div>
+
+    <div class="deck-card">
+      <div class="set-bar">
+        <div class="set-dots" id="setDots"></div>
+        <div class="set-count" id="setCount">0 / 3 hiệp</div>
+      </div>
+
+      <div class="ctrl-grid">
+        <div class="ctrl-box">
+          <div class="ctrl-lbl">Mức tạ (kg)</div>
+          <input class="val-input" id="inWeight" type="number" inputmode="decimal" step="any">
+          <div class="step-row">
+            <button class="step-btn" id="wMinus">−</button>
+            <button class="step-btn" id="wPlus">+</button>
+          </div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-lbl">Số cái (Reps)</div>
+          <input class="val-input" id="inReps" type="number" inputmode="numeric">
+          <div class="step-row">
+            <button class="step-btn" id="rMinus">−</button>
+            <button class="step-btn" id="rPlus">+</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="check-btn" id="btnLogSet">✓</button>
+    </div>
+
+    <!-- Rest Timer -->
+    <div class="timer-bar">
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted)">NGHỈ GIỮA HIỆP</div>
+        <div class="timer-val" id="timerDisplay">01:30</div>
+      </div>
+      <div class="t-opts" id="timerOpts">
+        <button class="t-btn" data-s="0">Tắt</button>
+        <button class="t-btn" data-s="60">60s</button>
+        <button class="t-btn on" data-s="90">90s</button>
+        <button class="t-btn" data-s="120">120s</button>
+      </div>
+    </div>
+
+    <!-- Today's Sets -->
+    <div class="sec-card">
+      <div class="sec-title"><span>Hôm nay đã tập</span><span id="todayVol"></span></div>
+      <div id="todayLogs"></div>
+    </div>
+
+    <!-- Past History -->
+    <div class="sec-card">
+      <div class="sec-title"><span>Lịch sử gần đây</span></div>
+      <div id="pastLogs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT MACHINE MODAL -->
+<div class="modal-bg" id="exModal">
+  <div class="modal">
+    <div class="m-hdr">
+      <h3 id="exModalTitle">Thêm máy tập mới</h3>
+      <button class="icon-btn" onclick="closeModal('exModal')">✕</button>
+    </div>
+    <input type="hidden" id="fId">
+    <div class="field"><label>Tên máy / bài tập</label><input id="fName" placeholder="VD: Chest Press #164, Leg Press..."></div>
+    <div class="row2">
+      <div class="field"><label>Nhóm cơ</label>
+        <select id="fMuscle">
+          <option value="chest">Ngực</option><option value="back">Lưng / Xô</option>
+          <option value="shoulders">Vai</option><option value="arms">Tay</option>
+          <option value="legs">Chân / Mông</option><option value="abs">Bụng</option>
+        </select>
+      </div>
+      <div class="field"><label>Thiết bị</label>
+        <select id="fEquip">
+          <option value="Machine">Machine</option><option value="Cable">Cable</option>
+          <option value="Dumbbell">Dumbbell</option><option value="Barbell">Barbell</option>
+          <option value="Smith">Smith</option><option value="Bodyweight">Bodyweight</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Bước nhảy tạ (kg)</label><input id="fStep" type="number" step="0.25" value="2.5"></div>
+      <div class="field"><label>Mục tiêu lên tạ (reps)</label><input id="fTarget" type="number" value="12"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Số hiệp mục tiêu</label><input id="fSets" type="number" value="3"></div>
+      <div class="field"><label>Ghi chú (số máy, ghế...)</label><input id="fNote" placeholder="VD: Ghế mức 4"></div>
+    </div>
+    <button class="pri-btn" id="btnSaveEx">Lưu máy tập</button>
+    <button class="sec-btn" id="btnDelEx" style="color:var(--accent);display:none">Xóa máy tùy chỉnh này</button>
+  </div>
+</div>
+
+<!-- BACKUP MODAL -->
+<div class="modal-bg" id="bkModal">
+  <div class="modal">
+    <div class="m-hdr">
+      <h3>Sao lưu & Khôi phục</h3>
+      <button class="icon-btn" onclick="closeModal('bkModal')">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Dữ liệu lưu cục bộ trên Safari. Bạn nên copy JSON cất vào Apple Notes định kỳ để không mất lịch sử tập.</div>
+    <div class="field"><textarea id="bkText" rows="6" placeholder="Dán mã JSON vào đây để khôi phục..."></textarea></div>
+    <button class="pri-btn" id="btnCopyBk">📋 Copy toàn bộ dữ liệu</button>
+    <button class="sec-btn" id="btnRestoreBk">📥 Khôi phục từ ô trên</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Safe storage wrapper (prevents SecurityError in iframe srcdoc)
+const MEM = {};
+const store = {
+  get(k, fb){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):fb; }catch(e){ return MEM[k]!==undefined?MEM[k]:fb; } },
+  set(k, v){ MEM[k]=v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+const MUSCLES = { all:'Tất cả', chest:'Ngực', back:'Lưng/Xô', shoulders:'Vai', arms:'Tay', legs:'Chân/Mông', abs:'Bụng' };
+const EQUIPS = ['Tất cả','Machine','Cable','Dumbbell','Barbell','Smith','Bodyweight'];
+
+// [id, name, muscle, equip, stepKg, targetReps]
+const BASE_EX = [
+  // Ngực
+  ['ch1','Chest Press Machine','chest','Machine',2.5,12],
+  ['ch2','Incline Chest Press Machine','chest','Machine',2.5,12],
+  ['ch3','Pec Deck Fly (Ép ngực máy)','chest','Machine',2.5,12],
+  ['ch4','Cable Crossover / Cable Fly','chest','Cable',2.5,12],
+  ['ch5','Low-to-High Cable Fly','chest','Cable',2.5,12],
+  ['ch6','Flat Dumbbell Bench Press','chest','Dumbbell',2,12],
+  ['ch7','Incline Dumbbell Press','chest','Dumbbell',2,12],
+  ['ch8','Barbell Bench Press','chest','Barbell',2.5,10],
+  ['ch9','Smith Machine Bench Press','chest','Smith',2.5,12],
+  ['ch10','Assisted Chest Dip','chest','Machine',5,12],
+  // Lưng / Xô
+  ['bk1','Lat Pulldown (Kéo xô rộng tay)','back','Cable',5,12],
+  ['bk2','Close-Grip Lat Pulldown','back','Cable',5,12],
+  ['bk3','Seated Cable Row (Ngồi kéo cáp)','back','Cable',5,12],
+  ['bk4','Seated Row Machine','back','Machine',5,12],
+  ['bk5','Chest-Supported T-Bar Row','back','Machine',2.5,12],
+  ['bk6','Straight-Arm Cable Pulldown','back','Cable',2.5,12],
+  ['bk7','Single-Arm Dumbbell Row','back','Dumbbell',2,12],
+  ['bk8','Assisted Pull-Up Machine','back','Machine',5,10],
+  ['bk9','Barbell Bent-Over Row','back','Barbell',2.5,10],
+  ['bk10','Back Extension (Hyperextension)','back','Bodyweight',5,15],
+  // Vai
+  ['sh1','Shoulder Press Machine','shoulders','Machine',2.5,12],
+  ['sh2','Dumbbell Shoulder Press','shoulders','Dumbbell',2,12],
+  ['sh3','Smith Overhead Press','shoulders','Smith',2.5,10],
+  ['sh4','Lateral Raise Machine','shoulders','Machine',2.5,15],
+  ['sh5','Dumbbell Lateral Raise','shoulders','Dumbbell',1,15],
+  ['sh6','Cable Lateral Raise','shoulders','Cable',1.25,15],
+  ['sh7','Reverse Pec Deck (Vai sau)','shoulders','Machine',2.5,15],
+  ['sh8','Cable Face Pull','shoulders','Cable',2.5,15],
+  ['sh9','Dumbbell Shrug (Cầu vai)','shoulders','Dumbbell',2,15],
+  // Tay
+  ['ar1','Bicep Curl Machine','arms','Machine',2.5,12],
+  ['ar2','Preacher Curl Machine','arms','Machine',2.5,12],
+  ['ar3','Cable Bicep Curl','arms','Cable',2.5,12],
+  ['ar4','Dumbbell Bicep Curl','arms','Dumbbell',2,12],
+  ['ar5','Dumbbell Hammer Curl','arms','Dumbbell',2,12],
+  ['ar6','Tricep Rope Pushdown','arms','Cable',2.5,12],
+  ['ar7','Overhead Cable Tricep Extension','arms','Cable',2.5,12],
+  ['ar8','Tricep Dip Machine','arms','Machine',5,12],
+  ['ar9','Tricep Extension Machine','arms','Machine',2.5,12],
+  // Chân / Mông
+  ['lg1','Leg Press (Đạp đùi)','legs','Machine',5,12],
+  ['lg2','Hack Squat Machine','legs','Machine',5,12],
+  ['lg3','Leg Extension (Đá đùi trước)','legs','Machine',5,12],
+  ['lg4','Seated Leg Curl (Móc đùi sau ngồi)','legs','Machine',5,12],
+  ['lg5','Lying Leg Curl (Móc đùi sau nằm)','legs','Machine',5,12],
+  ['lg6','Hip Abduction (Tách đùi ngoài)','legs','Machine',5,15],
+  ['lg7','Hip Adduction (Khép đùi trong)','legs','Machine',5,15],
+  ['lg8','Hip Thrust Machine','legs','Machine',5,12],
+  ['lg9','Glute Kickback Machine','legs','Machine',5,12],
+  ['lg10','Smith Machine Squat','legs','Smith',2.5,10],
+  ['lg11','Romanian Deadlift (RDL)','legs','Barbell',5,10],
+  ['lg12','Bulgarian Split Squat','legs','Dumbbell',2,10],
+  ['lg13','Standing Calf Raise Machine','legs','Machine',5,15],
+  ['lg14','Seated Calf Raise Machine','legs','Machine',5,15],
+  // Bụng
+  ['ab1','Ab Crunch Machine (Gập bụng máy)','abs','Machine',5,15],
+  ['ab2','Cable Crunch (Gập bụng cáp)','abs','Cable',5,15],
+  ['ab3','Captain Chair Leg Raise','abs','Bodyweight',0,15],
+  ['ab4','Torso Rotation Machine','abs','Machine',5,15],
+  ['ab5','Plank (giây)','abs','Bodyweight',0,60]
+];
+
+const KEY = 'musclelog_v1';
+let state = store.get(KEY, null) || {
+  theme: 'light',
+  restSec: 90,
+  pins: ['lg3','lg1','ch1','bk1'],
+  customEx: [],
+  overrides: {}, // { exId: { step, target, sets, note, name, muscle, equip } }
+  logs: {} // { exId: [ { d:'YYYY-MM-DD', ts:123, w:37.5, r:11 } ] }
+};
+
+let filterM = 'all', filterE = 'Tất cả', searchQ = '', activeId = null;
+let timerInt = null, timerLeft = state.restSec || 90, audioCtx = null;
+
+function save(){ store.set(KEY, state); }
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmtDate(dStr){
+  if(dStr===todayStr()) return 'Hôm nay';
+  const [y,m,d] = dStr.split('-'); return `${d}/${m}`;
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+function getAllEx(){
+  const base = BASE_EX.map(([id,name,muscle,equip,step,target])=>{
+    const ov = state.overrides[id] || {};
+    return { id, name:ov.name||name, muscle:ov.muscle||muscle, equip:ov.equip||equip, step:ov.step??step, target:ov.target??target, sets:ov.sets??3, note:ov.note||'', custom:false };
+  });
+  const cust = (state.customEx||[]).map(c=>({ sets:3, note:'', ...c, custom:true }));
+  return [...cust, ...base];
+}
+function getEx(id){ return getAllEx().find(x=>x.id===id); }
+
+// Analyze Double Progression for an exercise
+function analyzeEx(ex){
+  const logs = state.logs[ex.id] || [];
+  const td = todayStr();
+  const todaySets = logs.filter(l=>l.d===td);
+  const pastLogs = logs.filter(l=>l.d!==td);
+  if(!pastLogs.length && !todaySets.length){
+    return { status:'new', sugW: ex.equip==='Bodyweight'?0:20, sugR: ex.target, msg:`Chưa có lịch sử. Nhập mức tạ khởi đầu (mục tiêu ${ex.sets} hiệp × ${ex.target} cái).` };
+  }
+  // Group past by date, take latest past session
+  let lastDate = pastLogs.length ? pastLogs[pastLogs.length-1].d : td;
+  const refSets = logs.filter(l=>l.d===lastDate);
+  const maxW = Math.max(...refSets.map(s=>s.w));
+  const atMax = refSets.filter(s=>s.w>=maxW);
+  const minR = Math.min(...atMax.map(s=>s.r));
+  const maxR = Math.max(...atMax.map(s=>s.r));
+
+  if(lastDate !== td && atMax.length >= ex.sets && minR >= ex.target){
+    const nextW = +(maxW + (ex.step||2.5)).toFixed(2);
+    const startR = Math.max(6, ex.target - 4);
+    return {
+      status:'up', sugW: nextW, sugR: startR, lastW:maxW, lastR:maxR,
+      msg:`🔥 Lần trước (${fmtDate(lastDate)}) bạn đã đạt đủ ${ex.sets} hiệp × ${ex.target} cái ở ${maxW} kg! Hôm nay lên ${nextW} kg nhé.`
+    };
+  }
+  const latest = logs[logs.length-1];
+  const nextR = latest.d===td ? latest.r : Math.min(ex.target, maxR + 1);
+  return {
+    status:'prog', sugW: latest.d===td ? latest.w : maxW, sugR: nextR, lastW:maxW, lastR:maxR,
+    msg:`Lần trước (${fmtDate(lastDate)}): ${maxW} kg × ${maxR} cái (${refSets.length} hiệp). Đủ ${ex.sets}×${ex.target} cái sẽ báo lên tạ.`
+  };
+}
+
+// Check muscles trained in last 48h
+function getTiredMuscles(){
+  const now = Date.now(), limit = 48*3600*1000, tired = new Set();
+  const mapEx = {}; getAllEx().forEach(e=>mapEx[e.id]=e.muscle);
+  Object.entries(state.logs).forEach(([id, arr])=>{
+    if(arr.some(l=>l.ts && (now - l.ts < limit))) tired.add(mapEx[id]);
+  });
+  return tired;
+}
+
+function renderMap(){
+  const tired = getTiredMuscles();
+  document.querySelectorAll('.m-part').forEach(el=>{
+    const m = el.dataset.m;
+    el.classList.toggle('tired', tired.has(m));
+    el.classList.toggle('sel', filterM===m);
+  });
+  const td = todayStr();
+  let totalSets = 0;
+  Object.values(state.logs).forEach(arr=> totalSets += arr.filter(l=>l.d===td).length);
+  document.getElementById('todayCount').textContent = `${totalSets} hiệp`;
+  document.getElementById('mapStatus').textContent = tired.size
+    ? `Đang hồi phục: ${[...tired].map(m=>MUSCLES[m]).join(', ')}`
+    : 'Toàn thân đã sẵn sàng tập!';
+}
+
+function renderPills(){
+  const mp = document.getElementById('musclePills');
+  mp.innerHTML = Object.entries(MUSCLES).map(([k,v])=>
+    `<button class="pill ${filterM===k?'on':''}" onclick="setFilterM('${k}')">${v}</button>`
+  ).join('');
+  const ep = document.getElementById('equipPills');
+  ep.innerHTML = EQUIPS.map(e=>
+    `<button class="pill ${filterE===e?'on':''}" onclick="setFilterE('${e}')">${e}</button>`
+  ).join('');
+}
+
+function renderList(){
+  const td = todayStr();
+  const q = searchQ.trim().toLowerCase();
+  let list = getAllEx().filter(ex=>{
+    if(filterM!=='all' && ex.muscle!==filterM) return false;
+    if(filterE!=='Tất cả' && ex.equip!==filterE) return false;
+    if(q && !(ex.name.toLowerCase().includes(q) || (ex.note||'').toLowerCase().includes(q) || MUSCLES[ex.muscle].toLowerCase().includes(q))) return false;
+    return true;
+  });
+  // Sort: Pinned first, then trained today, then has history
+  list.sort((a,b)=>{
+    const pa = state.pins.includes(a.id)?1:0, pb = state.pins.includes(b.id)?1:0;
+    if(pa!==pb) return pb-pa;
+    const la = (state.logs[a.id]||[]).length, lb = (state.logs[b.id]||[]).length;
+    return (lb>0?1:0) - (la>0?1:0);
+  });
+
+  const el = document.getElementById('exList');
+  if(!list.length){
+    el.innerHTML = `<div style="text-align:center;padding:28px;color:var(--muted);font-size:14px">Không thấy máy này. Bấm <b>+ Máy</b> ở trên để thêm mới trong 5 giây!</div>`;
+    return;
+  }
+  el.innerHTML = list.map(ex=>{
+    const info = analyzeEx(ex);
+    const pinned = state.pins.includes(ex.id);
+    const tdSets = (state.logs[ex.id]||[]).filter(l=>l.d===td).length;
+    let badge = '';
+    if(tdSets) badge = `<span class="badge done">Hôm nay: ${tdSets} hiệp</span>`;
+    else if(info.status==='up') badge = `<span class="badge up">🔥 Lên ${info.sugW}kg</span>`;
+    else if(info.lastW!==undefined) badge = `<span class="badge">${info.lastW}kg × ${info.lastR}</span>`;
+    return `<div class="ex-item" onclick="openWo('${ex.id}')">
+      <div class="ex-main">
+        <div class="ex-name">${ex.name} ${badge}</div>
+        <div class="ex-meta"><span>${MUSCLES[ex.muscle]}</span> • <span>${ex.equip}</span>${ex.note?` • <span>📝 ${ex.note}</span>`:''}</div>
+      </div>
+      <button class="pin-btn ${pinned?'on':''}" onclick="event.stopPropagation();togglePin('${ex.id}')" title="Ghim">${pinned?'★':'☆'}</button>
+    </div>`;
+  }).join('');
+}
+
+window.setFilterM = m => { filterM = (filterM===m && m!=='all') ? 'all' : m; renderMap(); renderPills(); renderList(); };
+window.setFilterE = e => { filterE = e; renderPills(); renderList(); };
+window.togglePin = id => {
+  const i = state.pins.indexOf(id);
+  if(i>=0) state.pins.splice(i,1); else state.pins.unshift(id);
+  save(); renderList();
+  if(activeId===id) document.getElementById('btnWoPin').textContent = state.pins.includes(id)?'★':'☆';
+};
+
+// WORKOUT VIEW
+window.openWo = id => {
+  activeId = id;
+  const ex = getEx(id);
+  const info = analyzeEx(ex);
+  document.getElementById('homeView').classList.add('hide');
+  document.getElementById('woView').classList.add('show');
+  document.getElementById('woName').textContent = ex.name;
+  document.getElementById('woSub').textContent = `${MUSCLES[ex.muscle]} • ${ex.equip} • Bước tạ ${ex.step}kg • Mục tiêu ${ex.sets}×${ex.target}${ex.note?' • '+ex.note:''}`;
+  document.getElementById('btnWoPin').textContent = state.pins.includes(id)?'★':'☆';
+
+  const pr = document.getElementById('woPrompt');
+  pr.textContent = info.msg;
+  pr.className = 'prompt-banner' + (info.status==='up'?' up':'');
+
+  document.getElementById('inWeight').value = info.sugW;
+  document.getElementById('inReps').value = info.sugR;
+  renderWoLogs();
+  window.scrollTo(0,0);
+};
+
+function renderWoLogs(){
+  const ex = getEx(activeId);
+  const logs = state.logs[activeId] || [];
+  const td = todayStr();
+  const tdArr = logs.map((l,idx)=>({...l,idx})).filter(l=>l.d===td);
+
+  // Set dots
+  const totalDots = Math.max(ex.sets, tdArr.length);
+  let dots = '';
+  for(let i=0;i<totalDots;i++){
+    const cls = i<tdArr.length ? (i>=ex.sets?'s-dot extra':'s-dot done') : 's-dot';
+    dots += `<div class="${cls}"></div>`;
+  }
+  document.getElementById('setDots').innerHTML = dots;
+  document.getElementById('setCount').textContent = `${tdArr.length} / ${ex.sets} hiệp`;
+
+  // Today logs
+  const vol = tdArr.reduce((s,l)=>s+(l.w*l.r),0);
+  document.getElementById('todayVol').textContent = vol ? `Tổng: ${Math.round(vol)} kg` : '';
+  document.getElementById('todayLogs').innerHTML = tdArr.length
+    ? tdArr.map((l,i)=>`<div class="log-row"><span><b>Hiệp ${i+1}:</b> ${l.w} kg × ${l.r} cái</span><button class="del-x" onclick="delLog(${l.idx})">✕</button></div>`).join('')
+    : `<div style="font-size:13px;color:var(--muted);padding:4px 0">Bấm nút ✓ lớn ở trên sau khi xong hiệp 1.</div>`;
+
+  // Past logs grouped by date
+  const past = logs.filter(l=>l.d!==td);
+  const byDate = {};
+  past.forEach(l=>{ (byDate[l.d]=byDate[l.d]||[]).push(`${l.w}kg×${l.r}`); });
+  const dates = Object.keys(byDate).sort().reverse().slice(0,5);
+  document.getElementById('pastLogs').innerHTML = dates.length
+    ? dates.map(d=>`<div class="log-row"><b>${fmtDate(d)}</b><span style="color:var(--muted);text-align:right">${byDate[d].join(' · ')}</span></div>`).join('')
+    : `<div style="font-size:13px;color:var(--muted);padding:4px 0">Chưa có buổi tập trước đó.</div>`;
+}
+
+window.delLog = idx => {
+  state.logs[activeId].splice(idx,1);
+  save(); renderWoLogs(); renderMap();
+  toast('Đã xóa hiệp vừa chọn');
+};
+
+function logCurrentSet(){
+  const ex = getEx(activeId);
+  const w = parseFloat(document.getElementById('inWeight').value) || 0;
+  const r = parseInt(document.getElementById('inReps').value, 10) || 0;
+  if(r<=0) return toast('Nhập số reps lớn hơn 0 nhé!');
+  if(!state.logs[activeId]) state.logs[activeId] = [];
+  state.logs[activeId].push({ d: todayStr(), ts: Date.now(), w, r });
+  save(); renderWoLogs(); renderMap();
+  toast(`Đã lưu ${w} kg × ${r} cái ✓`);
+  // Unlock audio on tap & start rest timer
+  if(state.restSec > 0){ initAudio(); startTimer(state.restSec); }
+}
+
+// REST TIMER & WEB AUDIO BEEP
+function initAudio(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+  }catch(e){}
+}
+function beep(){
+  try{
+    if(!audioCtx) return;
+    [880, 1175].forEach((freq, i)=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = freq; g.gain.value = 0.15;
+      o.connect(g); g.connect(audioCtx.destination);
+      const t = audioCtx.currentTime + i*0.18;
+      o.start(t); o.stop(t+0.15);
+    });
+  }catch(e){}
+}
+function fmtTime(s){ return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+function startTimer(sec){
+  clearInterval(timerInt);
+  timerLeft = sec;
+  document.getElementById('timerDisplay').textContent = fmtTime(timerLeft);
+  if(sec<=0) return;
+  timerInt = setInterval(()=>{
+    timerLeft--;
+    document.getElementById('timerDisplay').textContent = fmtTime(Math.max(0,timerLeft));
+    if(timerLeft<=0){ clearInterval(timerInt); beep(); toast('⏰ Hết giờ nghỉ! Vào hiệp tiếp theo!'); }
+  }, 1000);
+}
+
+// MODALS
+window.closeModal = id => document.getElementById(id).classList.remove('show');
+function openExModal(ex=null){
+  document.getElementById('exModalTitle').textContent = ex ? 'Cài đặt máy tập' : 'Thêm máy tập mới';
+  document.getElementById('fId').value = ex ? ex.id : '';
+  document.getElementById('fName').value = ex ? ex.name : '';
+  document.getElementById('fMuscle').value = ex ? ex.muscle : (filterM!=='all'?filterM:'chest');
+  document.getElementById('fEquip').value = ex ? ex.equip : 'Machine';
+  document.getElementById('fStep').value = ex ? ex.step : 2.5;
+  document.getElementById('fTarget').value = ex ? ex.target : 12;
+  document.getElementById('fSets').value = ex ? ex.sets : 3;
+  document.getElementById('fNote').value = ex ? (ex.note||'') : '';
+  document.getElementById('btnDelEx').style.display = (ex && ex.custom) ? 'block' : 'none';
+  document.getElementById('exModal').classList.add('show');
+}
+
+// EVENT LISTENERS
+document.getElementById('searchIn').addEventListener('input', e=>{ searchQ = e.target.value; renderList(); });
+document.querySelectorAll('.m-part').forEach(el=> el.addEventListener('click', ()=> setFilterM(el.dataset.m)));
+document.getElementById('btnBack').onclick = ()=>{
+  activeId = null;
+  document.getElementById('woView').classList.remove('show');
+  document.getElementById('homeView').classList.remove('hide');
+  renderList();
+};
+document.getElementById('btnWoPin').onclick = ()=> togglePin(activeId);
+document.getElementById('btnWoEdit').onclick = ()=> openExModal(getEx(activeId));
+document.getElementById('btnAddEx').onclick = ()=> openExModal(null);
+
+document.getElementById('wMinus').onclick = ()=>{
+  const ex = getEx(activeId), el = document.getElementById('inWeight');
+  el.value = Math.max(0, +((parseFloat(el.value)||0) - (ex.step||2.5)).toFixed(2));
+};
+document.getElementById('wPlus').onclick = ()=>{
+  const ex = getEx(activeId), el = document.getElementById('inWeight');
+  el.value = +((parseFloat(el.value)||0) + (ex.step||2.5)).toFixed(2);
+};
+document.getElementById('rMinus').onclick = ()=>{
+  const el = document.getElementById('inReps');
+  el.value = Math.max(1, (parseInt(el.value,10)||1) - 1);
+};
+document.getElementById('rPlus').onclick = ()=>{
+  const el = document.getElementById('inReps');
+  el.value = (parseInt(el.value,10)||0) + 1;
+};
+document.getElementById('btnLogSet').onclick = logCurrentSet;
+
+document.querySelectorAll('#timerOpts .t-btn').forEach(btn=>{
+  btn.onclick = ()=>{
+    const s = parseInt(btn.dataset.s, 10);
+    state.restSec = s; save();
+    document.querySelectorAll('#timerOpts .t-btn').forEach(b=>b.classList.toggle('on', b===btn));
+    clearInterval(timerInt);
+    document.getElementById('timerDisplay').textContent = s ? fmtTime(s) : 'Tắt';
+  };
+});
+
+document.getElementById('btnSaveEx').onclick = ()=>{
+  const id = document.getElementById('fId').value;
+  const name = document.getElementById('fName').value.trim();
+  if(!name) return toast('Vui lòng nhập tên máy!');
+  const data = {
+    name,
+    muscle: document.getElementById('fMuscle').value,
+    equip: document.getElementById('fEquip').value,
+    step: parseFloat(document.getElementById('fStep').value) || 2.5,
+    target: parseInt(document.getElementById('fTarget').value,10) || 12,
+    sets: parseInt(document.getElementById('fSets').value,10) || 3,
+    note: document.getElementById('fNote').value.trim()
+  };
+  if(!id){
+    const newId = 'c_' + Date.now();
+    state.customEx.unshift({ id:newId, ...data });
+    state.pins.unshift(newId);
+    toast('Đã thêm & ghim máy mới!');
+  } else {
+    const cIdx = state.customEx.findIndex(c=>c.id===id);
+    if(cIdx>=0) state.customEx[cIdx] = { id, ...data };
+    else state.overrides[id] = data;
+    toast('Đã cập nhật máy!');
+  }
+  save(); closeModal('exModal');
+  if(activeId) openWo(activeId); else renderList();
+};
+
+document.getElementById('btnDelEx').onclick = ()=>{
+  const id = document.getElementById('fId').value;
+  state.customEx = state.customEx.filter(c=>c.id!==id);
+  state.pins = state.pins.filter(p=>p!==id);
+  save(); closeModal('exModal');
+  if(activeId===id) document.getElementById('btnBack').click(); else renderList();
+  toast('Đã xóa máy tùy chỉnh');
+};
+
+// Theme toggle
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.getElementById('btnTheme').textContent = state.theme==='dark'?'☀️':'🌙';
+}
+document.getElementById('btnTheme').onclick = ()=>{
+  state.theme = state.theme==='dark'?'light':'dark';
+  save(); applyTheme();
+};
+
+// Backup / Restore
+document.getElementById('btnBackup').onclick = ()=>{
+  document.getElementById('bkText').value = JSON.stringify(state);
+  document.getElementById('bkModal').classList.add('show');
+};
+document.getElementById('btnCopyBk').onclick = ()=>{
+  const txt = JSON.stringify(state);
+  document.getElementById('bkText').value = txt;
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('Đã copy dữ liệu JSON!'));
+  else { document.getElementById('bkText').select(); document.execCommand('copy'); toast('Đã copy!'); }
+};
+document.getElementById('btnRestoreBk').onclick = ()=>{
+  try{
+    const parsed = JSON.parse(document.getElementById('bkText').value);
+    if(!parsed || typeof parsed!=='object' || !parsed.logs) throw 0;
+    state = parsed; save(); applyTheme(); renderMap(); renderPills(); renderList();
+    closeModal('bkModal'); toast('Khôi phục thành công!');
+  }catch(e){ toast('Mã JSON không hợp lệ!'); }
+};
+
+// Init
+applyTheme();
+document.querySelectorAll('#timerOpts .t-btn').forEach(b=> b.classList.toggle('on', parseInt(b.dataset.s,10)===(state.restSec??90)));
+document.getElementById('timerDisplay').textContent = state.restSec ? fmtTime(state.restSec) : 'Tắt';
+renderMap(); renderPills(); renderList();
+</script>
+</body>
+</html>
