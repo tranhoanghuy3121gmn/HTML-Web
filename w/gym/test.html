@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Visual Spec — 3-Layer Gym SVG</title>
+<style>
+:root{
+  --bg:#f4ede0;--card:#fffaf0;--card2:#efe6d5;--ink:#1c1917;--muted:#78716c;
+  --frame:#b8ae9c;--accent:#e05a2b;--accent-bg:#fdece5;--border:#e5dbc7;
+}
+[data-theme="dark"]{
+  --bg:#121212;--card:#1e1e1e;--card2:#2a2a2a;--ink:#f5f5f4;--muted:#a8a29e;
+  --frame:#57534e;--accent:#ff6b3d;--accent-bg:#381f17;--border:#303030;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100dvh}
+.app{max-width:480px;margin:0 auto;padding:12px 14px 40px}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.title{font-size:18px;font-weight:800;letter-spacing:-.3px}
+.acts{display:flex;gap:6px}
+.btn{border:1px solid var(--border);background:var(--card);color:var(--ink);border-radius:11px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Sandbox */
+.box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:14px}
+.box-lbl{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;display:flex;justify-content:space-between}
+.preview-stage{background:var(--card2);border-radius:14px;height:130px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;position:relative}
+.preview-stage svg{width:140px;height:105px}
+.dna-tag{position:absolute;bottom:8px;right:10px;font-family:monospace;font-size:11px;color:var(--muted);background:var(--card);padding:2px 7px;border-radius:6px;border:1px solid var(--border)}
+
+.row-lbl{font-size:11px;font-weight:700;color:var(--muted);margin:8px 0 4px}
+.pills{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{border:1px solid var(--border);background:var(--card2);color:var(--ink);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Gallery Grid */
+.grid{display:flex;flex-direction:column;gap:8px}
+.ex-card{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:10px 12px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.ex-card:active{transform:scale(.99)}
+.thumb{width:76px;height:58px;background:var(--card2);border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.thumb svg{width:72px;height:54px}
+.info{flex:1;min-width:0}
+.en{font-size:14px;font-weight:800;line-height:1.25}
+.vi{font-size:12px;color:var(--muted);margin-top:2px}
+.code{font-family:monospace;font-size:10px;color:var(--accent);background:var(--accent-bg);display:inline-block;padding:1px 6px;border-radius:5px;margin-top:4px;font-weight:700}
+
+/* SVG Layer Styles */
+.l-frame{stroke:var(--frame);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.l-frame-fill{fill:var(--frame);opacity:.35}
+.l-pose{stroke:var(--ink);fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.l-head{fill:var(--ink)}
+.l-vec{stroke:var(--accent);fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.l-vec-fill{fill:var(--accent)}
+
+/* Optional Subtle Motion */
+.anim .vec-g{animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.06)}}
+.vec-g{transform-box:fill-box;transform-origin:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div class="title">🎨 Visual Spec (3-Layer SVG)</div>
+    <div class="acts">
+      <button class="btn on" id="btnAnim">▶ Động</button>
+      <button class="btn" id="btnTheme">🌙</button>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE SANDBOX -->
+  <div class="box">
+    <div class="box-lbl"><span>Xưởng lắp ghép thử (Sandbox)</span><span>3 lớp = 1 máy</span></div>
+    <div class="preview-stage anim" id="stage"></div>
+
+    <div class="row-lbl">Lớp 1 — Khung máy (Xám)</div>
+    <div class="pills" id="pFrame"></div>
+
+    <div class="row-lbl">Lớp 2 — Tư thế người (Đen/Trắng)</div>
+    <div class="pills" id="pPose"></div>
+
+    <div class="row-lbl">Lớp 3 — Hướng lực (Cam)</div>
+    <div class="pills" id="pVec"></div>
+  </div>
+
+  <!-- 14 REPRESENTATIVE MACHINES -->
+  <div class="box-lbl" style="padding:0 4px"><span>14 máy đại diện (Chạm để xem lớn)</span><span>~1.8 KB tổng</span></div>
+  <div class="grid anim" id="gallery"></div>
+</div>
+
+<script>
+// === LAYER 1: FRAMES (6 primitives) ===
+const FRAMES = {
+  seat:  { lbl:'Ghế tựa', svg:`<path class="l-frame" d="M20,16 L20,40 L40,40 M26,40 L26,53 M37,40 L37,53"/>` },
+  bench: { lbl:'Ghế nằm', svg:`<path class="l-frame" d="M14,38 L56,38 M20,38 L20,52 M50,38 L50,52"/>` },
+  cable: { lbl:'Cột cáp', svg:`<path class="l-frame" d="M62,7 L62,53 M54,53 L68,53 M56,10 L62,10"/><circle class="l-frame" cx="55" cy="11" r="2.5"/>` },
+  sled:  { lbl:'Bàn đạp 45°', svg:`<path class="l-frame" d="M16,28 L24,42 L36,42 M20,42 L20,53 M44,50 L66,22 M54,18 L66,28"/>` },
+  bar:   { lbl:'Khung tạ', svg:`<path class="l-frame" d="M16,53 L64,53 M24,14 L24,53 M56,14 L56,53"/>` },
+  floor: { lbl:'Sàn / Tự do', svg:`<path class="l-frame" d="M12,53 L68,53"/>` }
+};
+
+// === LAYER 2: POSTURES (5 primitives) ===
+const POSES = {
+  sit:   { lbl:'Ngồi', svg:`<circle class="l-head" cx="27" cy="17" r="4"/><path class="l-pose" d="M27,22 L27,36 L41,36 L41,51 M27,26 L38,28"/>` },
+  lie:   { lbl:'Nằm ngửa', svg:`<circle class="l-head" cx="20" cy="31" r="3.8"/><path class="l-pose" d="M25,33 L46,33 L55,44 L55,52 M31,33 L31,21"/>` },
+  prone: { lbl:'Nằm sấp', svg:`<circle class="l-head" cx="20" cy="31" r="3.8"/><path class="l-pose" d="M25,33 L46,33 L58,33 M28,33 L26,44"/>` },
+  stand: { lbl:'Đứng', svg:`<circle class="l-head" cx="35" cy="13" r="4"/><path class="l-pose" d="M35,18 L35,34 L30,51 M35,34 L40,51 M35,22 L45,28"/>` },
+  hinge: { lbl:'Gập hông', svg:`<circle class="l-head" cx="46" cy="21" r="3.8"/><path class="l-pose" d="M42,24 L29,34 L25,51 M29,34 L34,51 M40,26 L44,39"/>` }
+};
+
+// === LAYER 3: FORCE VECTORS (10 primitives) ===
+const VECS = {
+  'push-f':  { lbl:'Đẩy tới →', svg:`<path class="l-vec" d="M44,27 L62,27 M57,22 L62,27 L57,32"/>` },
+  'pull-b':  { lbl:'Kéo về ←', svg:`<path class="l-vec" d="M60,27 L42,27 M47,22 L42,27 L47,32"/>` },
+  'pull-d':  { lbl:'Kéo xuống ↓', svg:`<path class="l-vec" d="M48,13 L48,31 M43,26 L48,31 L53,26"/>` },
+  'push-u':  { lbl:'Đẩy lên ↑', svg:`<path class="l-vec" d="M35,22 L35,6 M30,11 L35,6 L40,11"/>` },
+  'push-45': { lbl:'Đạp chéo ↗', svg:`<path class="l-vec" d="M41,38 L55,24 M48,24 L55,24 L55,31"/>` },
+  'kick-u':  { lbl:'Đá lên ↻', svg:`<path class="l-vec" d="M46,50 Q56,47 57,35 M53,39 L57,35 L61,39"/>` },
+  'curl-d':  { lbl:'Móc về ↺', svg:`<path class="l-vec" d="M58,36 Q56,48 45,50 M49,46 L45,50 L49,54"/>` },
+  'fly-in':  { lbl:'Ép vào →←', svg:`<path class="l-vec" d="M42,24 L50,24 M47,21 L50,24 L47,27 M64,24 L56,24 M59,21 L56,24 L59,27"/>` },
+  'fly-out': { lbl:'Tách ra ←→', svg:`<path class="l-vec" d="M28,24 L18,24 M21,21 L18,24 L21,27 M42,24 L52,24 M49,21 L52,24 L49,27"/>` },
+  'curl-a':  { lbl:'Cuốn tay ⤴', svg:`<path class="l-vec" d="M49,38 Q56,30 49,21 M47,26 L49,21 L54,23"/>` }
+};
+
+function drawSvg(f, p, v){
+  return `<svg viewBox="0 0 80 60" aria-hidden="true">
+    ${FRAMES[f]?.svg || ''}
+    ${POSES[p]?.svg || ''}
+    <g class="vec-g">${VECS[v]?.svg || ''}</g>
+  </svg>`;
+}
+
+// 14 Representative Exercises
+const SAMPLES = [
+  ['Chest Press Machine','Ngồi đẩy ngực máy','seat','sit','push-f'],
+  ['Pec Deck Fly','Ngồi ép ngực máy','seat','sit','fly-in'],
+  ['Bench Press','Nằm đẩy ngực thanh đòn','bench','lie','push-u'],
+  ['Lat Pulldown','Ngồi kéo xô cáp trên','cable','sit','pull-d'],
+  ['Seated Cable Row','Ngồi kéo lưng giữa','cable','sit','pull-b'],
+  ['Shoulder Press','Ngồi đẩy vai lên','seat','sit','push-u'],
+  ['Lateral Raise','Đứng dang tay vai giữa','floor','stand','fly-out'],
+  ['Bicep Curl','Đứng / ngồi cuốn tay trước','floor','stand','curl-a'],
+  ['Tricep Rope Pushdown','Đứng kéo cáp tay sau','cable','stand','pull-d'],
+  ['Leg Press','Ngồi đạp đùi nghiêng 45°','sled','sit','push-45'],
+  ['Leg Extension','Ngồi đá đùi trước','seat','sit','kick-u'],
+  ['Seated Leg Curl','Ngồi móc đùi sau','seat','sit','curl-d'],
+  ['Lying Leg Curl','Nằm sấp móc đùi sau','bench','prone','curl-d'],
+  ['Romanian Deadlift','Gập hông kéo đùi sau','floor','hinge','push-u']
+];
+
+let cur = { f:'seat', p:'sit', v:'kick-u' };
+
+function renderSandbox(){
+  document.getElementById('stage').innerHTML = drawSvg(cur.f, cur.p, cur.v) + `<div class="dna-tag">${cur.f} · ${cur.p} · ${cur.v}</div>`;
+  document.getElementById('pFrame').innerHTML = Object.entries(FRAMES).map(([k,o])=>`<button class="pill ${cur.f===k?'on':''}" onclick="pick('f','${k}')">${o.lbl}</button>`).join('');
+  document.getElementById('pPose').innerHTML  = Object.entries(POSES).map(([k,o])=>`<button class="pill ${cur.p===k?'on':''}" onclick="pick('p','${k}')">${o.lbl}</button>`).join('');
+  document.getElementById('pVec').innerHTML   = Object.entries(VECS).map(([k,o])=>`<button class="pill ${cur.v===k?'on':''}" onclick="pick('v','${k}')">${o.lbl}</button>`).join('');
+}
+window.pick = (k, val) => { cur[k]=val; renderSandbox(); };
+
+function renderGallery(){
+  document.getElementById('gallery').innerHTML = SAMPLES.map(([en,vi,f,p,v])=>`
+    <div class="ex-card" onclick="loadSample('${f}','${p}','${v}')">
+      <div class="thumb">${drawSvg(f,p,v)}</div>
+      <div class="info">
+        <div class="en">${en}</div>
+        <div class="vi">${vi}</div>
+        <div class="code">${f} + ${p} + ${v}</div>
+      </div>
+    </div>
+  `).join('');
+}
+window.loadSample = (f,p,v) => { cur={f,p,v}; renderSandbox(); window.scrollTo({top:0,behavior:'smooth'}); };
+
+// Toggles
+let isAnim = true, isDark = false;
+document.getElementById('btnAnim').onclick = function(){
+  isAnim = !isAnim;
+  this.classList.toggle('on', isAnim);
+  this.textContent = isAnim ? '▶ Động' : '⏸ Tĩnh';
+  document.getElementById('stage').classList.toggle('anim', isAnim);
+  document.getElementById('gallery').classList.toggle('anim', isAnim);
+};
+document.getElementById('btnTheme').onclick = function(){
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark?'dark':'light');
+  this.textContent = isDark ? '☀️' : '🌙';
+};
+
+renderSandbox(); renderGallery();
+</script>
+</body>
+</html>
