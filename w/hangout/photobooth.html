@@ -14,6 +14,11 @@
   .brand{display:flex;align-items:center;gap:8px}
   .brand h1{font-size:14px;font-weight:800;letter-spacing:1.4px}
   .badge{background:#1c1c1e;border:1px solid #2e2e32;color:#a1a1aa;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .live-pill{display:none;align-items:center;gap:5px;background:rgba(255,69,58,.2);border:1px solid rgba(255,69,58,.5);color:#ff6961;font-size:10px;font-weight:800;letter-spacing:.8px;padding:2px 8px;border-radius:99px}
+  .live-pill.on{display:inline-flex}
+  .live-pill i{width:6px;height:6px;border-radius:50%;background:#ff453a;display:block;animation:blink .8s infinite}
+  @keyframes blink{50%{opacity:.25}}
+
   .btn-more{width:34px;height:34px;border-radius:50%;background:#1c1c1e;border:1px solid #2e2e32;color:#fff;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;justify-content:center}
   .btn-more.open{background:#fff;color:#000;border-color:#fff}
 
@@ -46,15 +51,16 @@
   }
   .lay-btn{
     background:transparent;border:none;color:#98989f;
-    font-size:12.5px;font-weight:700;padding:6px 0;border-radius:10px;
+    font-size:12px;font-weight:700;padding:6px 0;border-radius:10px;
     cursor:pointer;transition:background .15s,color .15s;
   }
+  .lay-btn small{font-weight:600;opacity:.7;font-size:10px}
   .lay-btn.active{background:#fff;color:#000}
 
   /* Stage locked inside remaining viewport height */
   .stage{flex:1 1 auto;width:100%;max-width:430px;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 0;overflow:hidden}
   .frame-preview{
-    --u:0.3px;
+    --u:0.3px;--hole-w:12px;
     position:relative;display:flex;flex-direction:column;
     border-radius:4px;box-shadow:0 12px 34px rgba(0,0,0,.6);
     background-repeat:repeat;overflow:hidden;
@@ -68,14 +74,14 @@
   .frame-preview.bordered-dark .slot{box-shadow:0 0 0 calc(var(--u) * 3) rgba(255,255,255,.32)}
   .frame-preview.bordered-subtle .slot{box-shadow:0 0 0 calc(var(--u) * 2) rgba(0,0,0,.08)}
 
-  .slot video,.slot img{width:100%;height:100%;object-fit:cover;display:block}
+  .slot video,.slot img,.slot canvas.slot-live{width:100%;height:100%;object-fit:cover;display:block}
   .slot video.mirror{transform:scaleX(-1)}
   .slot .slot-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#48484a;font-weight:700;font-family:ui-monospace,Menlo,monospace}
 
   /* Film Sprockets */
   .sprocket{position:absolute;top:0;bottom:0;display:none;flex-direction:column;justify-content:space-evenly;align-items:center;z-index:3;pointer-events:none}
   .sprocket.show{display:flex}
-  .sprocket i{display:block;width:56%;aspect-ratio:.72/1;background:rgba(212,212,216,.88);border-radius:calc(var(--u) * 4)}
+  .sprocket i{display:block;width:var(--hole-w);aspect-ratio:.72/1;background:rgba(212,212,216,.88);border-radius:calc(var(--u) * 4)}
   #film-tag{position:absolute;color:#f59e0b;font-family:ui-monospace,Menlo,monospace;font-weight:700;display:none;z-index:4;pointer-events:none}
   #film-tag.show{display:block}
 
@@ -84,10 +90,12 @@
   .date-text{font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
   body.hide-date #std-date{display:none}
 
-  #countdown{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:94px;font-weight:800;color:#fff;text-shadow:0 6px 28px rgba(0,0,0,.78);pointer-events:none;z-index:30}
+  #countdown{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;z-index:30}
+  #countdown .num{font-size:94px;font-weight:800;color:#fff;text-shadow:0 6px 28px rgba(0,0,0,.78);line-height:1}
+  #countdown .rec{background:rgba(0,0,0,.6);backdrop-filter:blur(8px);padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:1px;color:#ff6961;border:1px solid rgba(255,69,58,.45)}
   #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s;z-index:35}
 
-  /* Bottom 2-Tab Panel (Khung ảnh & Bộ lọc màu) */
+  /* Bottom 2-Tab Panel */
   .controls{flex:0 0 auto;width:100%;max-width:430px;background:#16161a;border:1px solid #26262c;border-radius:18px;padding:7px 9px 9px;margin-top:8px}
   .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:7px;background:#0e0e11;padding:3px;border-radius:11px}
   .tab{background:transparent;border:none;color:#8e8e93;font-size:11.5px;font-weight:700;padding:5px 0;border-radius:8px;cursor:pointer}
@@ -134,7 +142,7 @@
   #btn-main.ready-save:active{transform:scale(.96)}
 
   /* Modals */
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
   .modal.open{display:flex}
   .modal.bottom{align-items:flex-end}
 
@@ -156,13 +164,15 @@
 
   /* Photobooth Dispenser Print Modal */
   .booth-machine{
-    width:100%;max-width:360px;
+    width:100%;max-width:368px;
     background:#1b1b1f;border:1px solid rgba(255,255,255,.14);
-    border-radius:26px;padding:16px;text-align:center;
+    border-radius:26px;padding:15px;text-align:center;
     box-shadow:0 24px 60px rgba(0,0,0,.75);
   }
-  .machine-head{font-size:11px;font-weight:700;letter-spacing:1.4px;color:#8e8e93;text-transform:uppercase}
-  .machine-status{font-size:15px;font-weight:700;margin:3px 0 12px;color:#fff}
+  .machine-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+  .machine-head{font-size:10.5px;font-weight:700;letter-spacing:1.3px;color:#8e8e93;text-transform:uppercase}
+  .btn-close-x{background:#2c2c32;border:none;color:#d4d4d8;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;cursor:pointer}
+  .machine-status{font-size:14.5px;font-weight:700;margin:2px 0 11px;color:#fff}
 
   .dispenser-slot{
     width:88%;height:14px;margin:0 auto;
@@ -172,7 +182,7 @@
     position:relative;z-index:3;
   }
   .pickup-tray{
-    width:100%;min-height:260px;max-height:52dvh;
+    width:100%;min-height:250px;max-height:48dvh;
     margin-top:-7px;padding:14px 12px;
     background:linear-gradient(180deg,#09090c 0%,#121216 100%);
     border:1px solid #27272e;border-radius:0 0 18px 18px;
@@ -180,12 +190,12 @@
     overflow:hidden;display:flex;align-items:flex-end;justify-content:center;
     position:relative;
   }
-  #result-img{
-    max-width:100%;max-height:46dvh;object-fit:contain;
+  #tray-canvas{
+    max-width:100%;max-height:43dvh;object-fit:contain;
     border-radius:2px;box-shadow:0 12px 28px rgba(0,0,0,.65);
     transform:translateY(-115%);opacity:0;
   }
-  #result-img.printing{animation:printAndDrop 1.45s cubic-bezier(.22,.61,.36,1) forwards}
+  #tray-canvas.printing{animation:printAndDrop 1.4s cubic-bezier(.22,.61,.36,1) forwards}
   @keyframes printAndDrop{
     0%  {transform:translateY(-115%);opacity:1}
     25% {transform:translateY(-82%);opacity:1}
@@ -195,12 +205,20 @@
     94% {transform:translateY(-2px) rotate(.3deg);opacity:1}
     100%{transform:translateY(0) rotate(0deg);opacity:1}
   }
+  .tray-badge{
+    position:absolute;top:12px;right:12px;
+    background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.18);
+    color:#fff;font-size:10px;font-weight:800;letter-spacing:.8px;
+    padding:3px 8px;border-radius:99px;z-index:4;
+  }
 
-  .sheet-actions{display:flex;gap:8px;margin-top:14px}
-  .sheet-btn{flex:1;padding:12px;border-radius:13px;border:none;font-size:14px;font-weight:700;cursor:pointer}
-  .btn-cancel{background:#323238;color:#fff}
-  .btn-save{background:#0a84ff;color:#fff}
-  .btn-save:disabled{opacity:.45}
+  .save-prompt{font-size:11.5px;color:#a1a1aa;margin:11px 0 8px}
+  .sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sheet-btn{padding:12px 8px;border-radius:13px;border:none;font-size:13.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .btn-photo{background:#0a84ff;color:#fff}
+  .btn-live{background:#30d158;color:#000}
+  .sheet-btn:disabled{opacity:.42;cursor:default}
+  .btn-new{width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #323238;background:#26262c;color:#e4e4e7;font-size:13px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body class="hide-date">
@@ -209,6 +227,7 @@
   <div class="brand">
     <h1>PHOTOBOOTH</h1>
     <span class="badge" id="shot-count">0/4</span>
+    <span class="live-pill" id="live-pill"><i></i>LIVE</span>
   </div>
   <button class="btn-more" id="btn-more" aria-label="Tùy chọn">•••</button>
 
@@ -228,10 +247,11 @@
   </div>
 </header>
 
+<!-- Thanh Bố cục 3 nút: tỷ lệ chuẩn IG/FB -->
 <div class="layout-bar" id="layout-bar">
-  <button class="lay-btn" data-id="solo">1×1 Polaroid</button>
-  <button class="lay-btn" data-id="strip4">1×4</button>
-  <button class="lay-btn active" data-id="grid2x2">2×2</button>
+  <button class="lay-btn" data-id="solo">1×1 <small>4:5</small></button>
+  <button class="lay-btn" data-id="strip4">1×4 <small>9:16</small></button>
+  <button class="lay-btn active" data-id="grid2x2">2×2 <small>4:5</small></button>
 </div>
 
 <div class="stage" id="stage">
@@ -240,7 +260,7 @@
     <div class="sprocket" id="sp-left"></div>
     <div class="sprocket" id="sp-right"></div>
     <span id="film-tag">400</span>
-    <div id="std-footer"><span class="date-text" id="std-date">DECEMBER 27</span></div>
+    <div id="std-footer"><span class="date-text" id="std-date">DECEMBER 30</span></div>
   </div>
 </div>
 
@@ -263,7 +283,10 @@
   <div></div>
 </div>
 
-<div id="countdown">3</div>
+<div id="countdown">
+  <div class="num" id="cd-num">3</div>
+  <div class="rec">● ĐANG GHI LIVE</div>
+</div>
 <div id="flash"></div>
 
 <!-- Action Sheet: Chụp lại 1 tấm / Xóa hết -->
@@ -288,19 +311,25 @@
   </div>
 </div>
 
-<!-- Photobooth Dispenser Modal -->
+<!-- Photobooth Dispenser Modal (Hỏi chọn Lưu Ảnh hay Lưu Live) -->
 <div class="modal" id="modal">
   <div class="booth-machine">
-    <div class="machine-head">PHOTO DISPENSER</div>
+    <div class="machine-top">
+      <span class="machine-head">PHOTO DISPENSER</span>
+      <button class="btn-close-x" id="btn-back">Đóng</button>
+    </div>
     <div class="machine-status" id="machine-status">Đang in ảnh...</div>
     <div class="dispenser-slot"></div>
     <div class="pickup-tray">
-      <img id="result-img" alt="Photobooth strip">
+      <span class="tray-badge" id="tray-badge">LIVE</span>
+      <canvas id="tray-canvas"></canvas>
     </div>
+    <div class="save-prompt" id="save-prompt">Bạn muốn lưu ảnh tĩnh hay video Live?</div>
     <div class="sheet-actions">
-      <button class="sheet-btn btn-cancel" id="btn-close">Chụp mới</button>
-      <button class="sheet-btn btn-save" id="btn-save" disabled>Lưu vào Album</button>
+      <button class="sheet-btn btn-photo" id="btn-save-photo" disabled>Lưu Ảnh (PNG)</button>
+      <button class="sheet-btn btn-live" id="btn-save-live" disabled>Lưu Live (MP4)</button>
     </div>
+    <button class="btn-new" id="btn-new">Chụp bộ mới</button>
   </div>
 </div>
 
@@ -313,13 +342,14 @@ const now = new Date();
 const DATE_STR = `${MONTHS[now.getMonth()]} ${now.getDate()}`;
 document.getElementById('std-date').textContent = DATE_STR;
 
+// === 3 BỐ CỤC CHUẨN DIGITAL / INSTAGRAM / FACEBOOK ===
+// 1x1 Polaroid: 4:5 (960x1200) | 1x4 Story: 9:16 (720x1280) | 2x2 Feed: 4:5 (1080x1350)
 const LAYOUTS = [
-  { id:'solo',    name:'1×1 Polaroid', cols:1, rows:1, w:960,  pad:54, gap:0,  slotH:852,  footerH:250 },
-  { id:'strip4',  name:'1×4',          cols:1, rows:4, w:600,  pad:34, gap:20, slotH:1460, footerH:108 },
-  { id:'grid2x2', name:'2×2',          cols:2, rows:2, w:1200, pad:52, gap:26, slotH:1220, footerH:138 }
+  { id:'solo',    name:'1×1', cols:1, rows:1, w:960,  h:1200, sidePad:56, topH:56, footerH:296, gap:0  },
+  { id:'strip4',  name:'1×4', cols:1, rows:4, w:720,  h:1280, sidePad:96, topH:44, footerH:104, gap:18 },
+  { id:'grid2x2', name:'2×2', cols:2, rows:2, w:1080, h:1350, sidePad:48, topH:48, footerH:126, gap:24 }
 ];
 
-// === 7 KHUNG (ĐÃ THÊM KHUNG TRẮNG TRƠN) ===
 const FRAMES = [
   { id:'plainWhite',  name:'Trắng trơn',  dot:'#ffffff', bg:'#ffffff', text:'#18181b', border:'bordered-subtle', kind:'std' },
   { id:'stars',       name:'Star Y2K',    dot:'#3a271f', bg:'#3a271f', text:'#e4e4e7', border:'bordered-dark',   kind:'std',  pattern:'stars' },
@@ -337,24 +367,31 @@ const FILTERS = [
   { id:'ccd',     name:'Retro CCD', css:'brightness(0.98) contrast(1.09) saturate(0.88) sepia(0.14)', grain:true }
 ];
 
-let state = { tab:'frame', layout:LAYOUTS[2], frame:FRAMES[0], filter:FILTERS[0], mirror:true, facing:'user', showDate:false, shooting:false };
-let stream = null, shots = [], lastBlob = null;
+const LIVE_FPS = 15;
+let state = { tab:'frame', layout:LAYOUTS[2], frame:FRAMES[0], filter:FILTERS[0], mirror:true, facing:'user', showDate:false, shooting:false, exporting:false };
+let stream = null, shots = [], lastPngBlob = null, lastLiveBlob = null;
+let animTick = 0, slotCanvases = [];
 
 const stage = document.getElementById('stage');
 const framePreview = document.getElementById('frame-preview');
 const slotsEl = document.getElementById('slots');
 const optRow = document.getElementById('opt-row');
 const shotCountEl = document.getElementById('shot-count');
+const livePill = document.getElementById('live-pill');
 const countdownEl = document.getElementById('countdown');
+const cdNumEl = document.getElementById('cd-num');
 const flashEl = document.getElementById('flash');
 const btnMain = document.getElementById('btn-main');
 const btnManage = document.getElementById('btn-manage');
 const manageModal = document.getElementById('manage-modal');
 const asTitle = document.getElementById('as-title');
 const modal = document.getElementById('modal');
-const resultImg = document.getElementById('result-img');
+const trayCanvas = document.getElementById('tray-canvas');
+const trayCtx = trayCanvas.getContext('2d');
 const machineStatus = document.getElementById('machine-status');
-const btnSave = document.getElementById('btn-save');
+const savePrompt = document.getElementById('save-prompt');
+const btnSavePhoto = document.getElementById('btn-save-photo');
+const btnSaveLive = document.getElementById('btn-save-live');
 const canvas = document.getElementById('canvas');
 const liveSource = document.getElementById('video-live');
 
@@ -388,7 +425,6 @@ function makePatternCanvas(id) {
   if (patternCache[id]) return patternCache[id];
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
-
   if (id === 'stars') {
     c.width = 260; c.height = 260;
     ctx.fillStyle = '#3a271f'; ctx.fillRect(0, 0, 260, 260);
@@ -428,11 +464,10 @@ function makePatternCanvas(id) {
 }
 
 function getSpec(layout = state.layout, frame = state.frame) {
-  const w = layout.w, topH = layout.pad, gap = layout.gap, slotH = layout.slotH;
-  const sidePad = frame.kind === 'film' ? Math.round(w * 0.088) : layout.pad;
-  const footerH = layout.footerH;
-  const h = topH + slotH + footerH;
-  return { w, h, topH, sidePad, footerH, gap };
+  const { w, h, topH, footerH, gap } = layout;
+  const sidePad = frame.kind === 'film' ? Math.max(layout.sidePad, Math.round(w * 0.088)) : layout.sidePad;
+  const holeW = Math.min(sidePad * 0.52, w * 0.052);
+  return { w, h, topH, sidePad, footerH, gap, holeW };
 }
 
 function fitFrame() {
@@ -447,6 +482,7 @@ function fitFrame() {
   framePreview.style.width = `${pxW}px`;
   framePreview.style.height = `${pxH}px`;
   framePreview.style.setProperty('--u', `${s}px`);
+  framePreview.style.setProperty('--hole-w', `${spec.holeW * s}px`);
   framePreview.style.padding = `${spec.topH * s}px ${spec.sidePad * s}px ${spec.footerH * s}px`;
   slotsEl.style.gap = `${spec.gap * s}px`;
 
@@ -480,7 +516,7 @@ function applyFrameStyle() {
   document.getElementById('sp-right').classList.toggle('show', isFilm);
   document.getElementById('film-tag').classList.toggle('show', isFilm);
   if (isFilm) {
-    const count = state.layout.id === 'strip4' ? 22 : 14;
+    const count = state.layout.id === 'strip4' ? 18 : 14;
     document.getElementById('sp-left').innerHTML = '<i></i>'.repeat(count);
     document.getElementById('sp-right').innerHTML = '<i></i>'.repeat(count);
   }
@@ -517,6 +553,7 @@ function updateActionButtons() {
   const done = shots.length >= total;
   shotCountEl.textContent = `${shots.length}/${total}`;
   btnManage.disabled = state.shooting || shots.length === 0;
+  livePill.classList.toggle('on', state.shooting);
 
   btnMain.classList.toggle('ready-save', done);
   btnMain.textContent = done ? 'In & Lưu ảnh' : '';
@@ -530,15 +567,20 @@ function renderStage() {
   slotsEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   slotsEl.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
   slotsEl.innerHTML = '';
+  slotCanvases = [];
 
   const activeIdx = shots.length < total ? shots.length : -1;
   for (let i = 0; i < total; i++) {
     const div = document.createElement('div');
     div.className = 'slot';
     if (shots[i]) {
-      const img = document.createElement('img');
-      img.src = shots[i].dataUrl;
-      div.appendChild(img);
+      const cv = document.createElement('canvas');
+      cv.className = 'slot-live';
+      const f0 = shots[i].liveFrames[0] || shots[i].stillCanvas;
+      cv.width = f0.width; cv.height = f0.height;
+      cv.getContext('2d').drawImage(f0, 0, 0);
+      div.appendChild(cv);
+      slotCanvases.push({ idx: i, ctx: cv.getContext('2d'), w: cv.width, h: cv.height });
     } else if (i === activeIdx) {
       const v = document.createElement('video');
       v.className = state.mirror ? 'mirror' : '';
@@ -557,6 +599,24 @@ function renderStage() {
   }
   updateActionButtons();
 }
+
+// === VÒNG LẶP CHẠY ĐỒNG BỘ TẤT CẢ CÁC Ô LIVE (15 FPS) ===
+setInterval(() => {
+  if (!shots.length) return;
+  animTick++;
+  // 1) Cập nhật preview trên sân khấu chính
+  if (!modal.classList.contains('open')) {
+    for (const sc of slotCanvases) {
+      const s = shots[sc.idx];
+      if (!s || s.liveFrames.length < 2) continue;
+      const fr = s.liveFrames[animTick % s.liveFrames.length];
+      sc.ctx.drawImage(fr, 0, 0, sc.w, sc.h);
+    }
+  } else if (!state.exporting) {
+    // 2) Cập nhật dải ảnh đang chạy Live bên trong khay in
+    drawCompositeFrame(trayCtx, trayCanvas.width, trayCanvas.height, true, animTick);
+  }
+}, Math.round(1000 / LIVE_FPS));
 
 // === MENU (...) ===
 const btnMore = document.getElementById('btn-more');
@@ -626,7 +686,6 @@ btnManage.onclick = () => {
 };
 document.getElementById('act-cancel').onclick = () => manageModal.classList.remove('open');
 manageModal.onclick = e => { if (e.target === manageModal) manageModal.classList.remove('open'); };
-
 document.getElementById('act-retake').onclick = () => {
   manageModal.classList.remove('open');
   if (shots.length) { shots.pop(); renderStage(); }
@@ -636,7 +695,7 @@ document.getElementById('act-delete').onclick = () => {
   shots = []; renderStage();
 };
 
-// === CAMERA & PIXEL FILTER (FIX SAFARI iOS BỎ QUA ctx.filter) ===
+// === CAMERA & PIXEL FILTER (SAFARI-SAFE) ===
 async function startCamera() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   try {
@@ -653,12 +712,9 @@ async function startCamera() {
 }
 
 const clamp = v => v < 0 ? 0 : (v > 255 ? 255 : v | 0);
-
 function applyPixelFilter(ctx, w, h, filterId) {
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
-
-  // Cấu hình khớp chuẩn 4 CSS filter
   const cfg = {
     natural: { br: 1.00, ct: 1.03, sat: 1.05, sep: 0,    cool: false },
     softbw:  { br: 1.04, ct: 1.14, sat: 0.00, sep: 0,    cool: false },
@@ -667,45 +723,26 @@ function applyPixelFilter(ctx, w, h, filterId) {
   }[filterId] || { br: 1, ct: 1, sat: 1, sep: 0, cool: false };
 
   const { br, ct, sat, sep, cool } = cfg;
-
   for (let i = 0; i < d.length; i += 4) {
-    let r = d[i] * br;
-    let g = d[i + 1] * br;
-    let b = d[i + 2] * br;
-
+    let r = d[i] * br, g = d[i + 1] * br, b = d[i + 2] * br;
     if (ct !== 1) {
-      r = (r - 128) * ct + 128;
-      g = (g - 128) * ct + 128;
-      b = (b - 128) * ct + 128;
+      r = (r - 128) * ct + 128; g = (g - 128) * ct + 128; b = (b - 128) * ct + 128;
     }
-
     if (sat === 0) {
       const lum = r * 0.2126 + g * 0.7152 + b * 0.0722;
       r = g = b = lum;
     } else if (sat !== 1) {
       const lum = r * 0.2126 + g * 0.7152 + b * 0.0722;
-      r = lum + (r - lum) * sat;
-      g = lum + (g - lum) * sat;
-      b = lum + (b - lum) * sat;
+      r = lum + (r - lum) * sat; g = lum + (g - lum) * sat; b = lum + (b - lum) * sat;
     }
-
-    if (cool) {
-      r *= 0.975;
-      b *= 1.04;
-    }
-
+    if (cool) { r *= 0.975; b *= 1.04; }
     if (sep > 0) {
       const sr = r * 0.393 + g * 0.769 + b * 0.189;
       const sg = r * 0.349 + g * 0.686 + b * 0.168;
       const sb = r * 0.272 + g * 0.534 + b * 0.131;
-      r = r * (1 - sep) + sr * sep;
-      g = g * (1 - sep) + sg * sep;
-      b = b * (1 - sep) + sb * sep;
+      r = r * (1 - sep) + sr * sep; g = g * (1 - sep) + sg * sep; b = b * (1 - sep) + sb * sep;
     }
-
-    d[i] = clamp(r);
-    d[i + 1] = clamp(g);
-    d[i + 2] = clamp(b);
+    d[i] = clamp(r); d[i + 1] = clamp(g); d[i + 2] = clamp(b);
   }
   ctx.putImageData(img, 0, 0);
 }
@@ -723,34 +760,38 @@ function getGrainTile() {
   return (grainTile = g);
 }
 
-function captureOneShot() {
+function captureFrameCanvas(maxSide) {
   const vw = liveSource.videoWidth || 640, vh = liveSource.videoHeight || 480;
+  let cw = vw, ch = vh;
+  if (maxSide && Math.max(vw, vh) > maxSide) {
+    const sc = maxSide / Math.max(vw, vh);
+    cw = Math.round(vw * sc); ch = Math.round(vh * sc);
+  }
   const c = document.createElement('canvas');
-  c.width = vw; c.height = vh;
+  c.width = cw; c.height = ch;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-
   ctx.save();
-  if (state.mirror) { ctx.translate(vw, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(liveSource, 0, 0, vw, vh);
+  if (state.mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(liveSource, 0, 0, cw, ch);
   ctx.restore();
 
-  // Áp filter trực tiếp lên pixel (hoạt động 100% trên Safari iOS)
-  applyPixelFilter(ctx, vw, vh, state.filter.id);
+  applyPixelFilter(ctx, cw, ch, state.filter.id);
 
   if (state.filter.grain) {
     ctx.save();
     ctx.fillStyle = ctx.createPattern(getGrainTile(), 'repeat');
-    ctx.fillRect(0, 0, vw, vh);
-    const vg = ctx.createRadialGradient(vw/2, vh/2, Math.min(vw,vh)*0.34, vw/2, vh/2, Math.max(vw,vh)*0.75);
+    ctx.fillRect(0, 0, cw, ch);
+    const vg = ctx.createRadialGradient(cw/2, ch/2, Math.min(cw,ch)*0.34, cw/2, ch/2, Math.max(cw,ch)*0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,16,18,0.24)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, cw, ch);
     ctx.restore();
   }
-  return { canvas: c, dataUrl: c.toDataURL('image/jpeg', 0.90) };
+  return c;
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// Bấm chụp: Đếm 3-2-1 đồng thời ghi ngầm ~28 frame Live, rồi chốt 1 tấm full-res
 btnMain.onclick = async () => {
   if (state.shooting) return;
   const total = state.layout.cols * state.layout.rows;
@@ -762,14 +803,26 @@ btnMain.onclick = async () => {
   btnMain.disabled = true;
   updateActionButtons();
 
+  const liveFrames = [];
+  const recTimer = setInterval(() => {
+    if (liveFrames.length < 30 && liveSource.readyState >= 2) {
+      liveFrames.push(captureFrameCanvas(320));
+    }
+  }, Math.round(1000 / LIVE_FPS));
+
   countdownEl.style.display = 'flex';
   for (let s = 3; s >= 1; s--) {
-    countdownEl.textContent = s;
-    await sleep(700);
+    cdNumEl.textContent = s;
+    await sleep(660);
   }
+  clearInterval(recTimer);
   countdownEl.style.display = 'none';
+
   flashEl.style.opacity = '1';
-  shots.push(captureOneShot());
+  const stillCanvas = captureFrameCanvas(0); // Full-res cho ảnh tĩnh PNG
+  if (liveFrames.length < 2) liveFrames.push(captureFrameCanvas(320));
+  shots.push({ stillCanvas, liveFrames });
+
   await sleep(110);
   flashEl.style.opacity = '0';
 
@@ -778,104 +831,216 @@ btnMain.onclick = async () => {
   renderStage();
 };
 
-// === XUẤT CANVAS & ANIMATION IN ẢNH RƠI XUỐNG KHAY ===
-function buildResultBlob() {
-  return new Promise(resolve => {
-    const f = state.frame, lay = state.layout;
-    const { w, h, topH, sidePad, footerH, gap } = getSpec(lay, f);
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext('2d');
+// === HÀM VẼ KHUNG TỔNG HỢP (DÙNG CHUNG CHO PNG, KHAY LIVE & VIDEO MP4) ===
+function drawCompositeFrame(ctx, outW, outH, useLive, frameIdx) {
+  const f = state.frame, lay = state.layout;
+  const spec = getSpec(lay, f);
+  const sc = outW / spec.w;
 
-    ctx.fillStyle = f.bg; ctx.fillRect(0, 0, w, h);
-    if (f.pattern) {
-      const p = makePatternCanvas(f.pattern);
-      ctx.fillStyle = ctx.createPattern(p.canvas, 'repeat');
-      ctx.fillRect(0, 0, w, h);
-    }
+  ctx.save();
+  ctx.scale(sc, sc);
+  const { w, h, topH, sidePad, footerH, gap, holeW } = spec;
 
-    const cellW = (w - sidePad * 2 - gap * (lay.cols - 1)) / lay.cols;
-    const cellH = (h - topH - footerH - gap * (lay.rows - 1)) / lay.rows;
+  ctx.fillStyle = f.bg;
+  ctx.fillRect(0, 0, w, h);
+  if (f.pattern) {
+    const p = makePatternCanvas(f.pattern);
+    ctx.fillStyle = ctx.createPattern(p.canvas, 'repeat');
+    ctx.fillRect(0, 0, w, h);
+  }
 
-    shots.forEach((s, idx) => {
-      const r = Math.floor(idx / lay.cols), c = idx % lay.cols;
-      const dx = sidePad + c * (cellW + gap);
-      const dy = topH + r * (cellH + gap);
+  const cellW = (w - sidePad * 2 - gap * (lay.cols - 1)) / lay.cols;
+  const cellH = (h - topH - footerH - gap * (lay.rows - 1)) / lay.rows;
 
-      if (f.border === 'bordered-light') { ctx.fillStyle = '#fff'; ctx.fillRect(dx - 4, dy - 4, cellW + 8, cellH + 8); }
-      else if (f.border === 'bordered-cream') { ctx.fillStyle = '#fdf8e8'; ctx.fillRect(dx - 4, dy - 4, cellW + 8, cellH + 8); }
-      else if (f.border === 'bordered-dark') { ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(dx - 3, dy - 3, cellW + 6, cellH + 6); }
-      else if (f.border === 'bordered-subtle') { ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(dx - 2, dy - 2, cellW + 4, cellH + 4); }
+  shots.forEach((s, idx) => {
+    const r = Math.floor(idx / lay.cols), c = idx % lay.cols;
+    const dx = sidePad + c * (cellW + gap);
+    const dy = topH + r * (cellH + gap);
 
-      const sr = s.canvas.width / s.canvas.height, dr = cellW / cellH;
-      let sx = 0, sy = 0, sw = s.canvas.width, sh = s.canvas.height;
-      if (sr > dr) { sw = s.canvas.height * dr; sx = (s.canvas.width - sw) / 2; }
-      else { sh = s.canvas.width / dr; sy = (s.canvas.height - sh) / 2; }
-      ctx.drawImage(s.canvas, sx, sy, sw, sh, dx, dy, cellW, cellH);
-    });
+    if (f.border === 'bordered-light') { ctx.fillStyle = '#fff'; ctx.fillRect(dx - 4, dy - 4, cellW + 8, cellH + 8); }
+    else if (f.border === 'bordered-cream') { ctx.fillStyle = '#fdf8e8'; ctx.fillRect(dx - 4, dy - 4, cellW + 8, cellH + 8); }
+    else if (f.border === 'bordered-dark') { ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(dx - 3, dy - 3, cellW + 6, cellH + 6); }
+    else if (f.border === 'bordered-subtle') { ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(dx - 2, dy - 2, cellW + 4, cellH + 4); }
 
-    if (f.kind === 'film') {
-      const count = lay.id === 'strip4' ? 22 : 14;
-      const holeW = sidePad * 0.56, holeH = holeW / 0.72, step = h / count;
-      ctx.fillStyle = 'rgba(212,212,216,0.88)';
-      for (let i = 0; i < count; i++) {
-        const hy = step * i + (step - holeH) / 2;
-        ctx.beginPath(); ctx.roundRect((sidePad - holeW) / 2, hy, holeW, holeH, 4); ctx.fill();
-        ctx.beginPath(); ctx.roundRect(w - sidePad + (sidePad - holeW) / 2, hy, holeW, holeH, 4); ctx.fill();
-      }
-      ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-      ctx.font = `700 ${Math.round(w * 0.024)}px ui-monospace, Menlo, monospace`;
-      ctx.fillText('400', w - sidePad, h - footerH * 0.22);
-    }
+    const src = (useLive && s.liveFrames.length)
+      ? s.liveFrames[frameIdx % s.liveFrames.length]
+      : s.stillCanvas;
 
-    if (state.showDate) {
-      const fy = h - footerH / 2;
-      const fs = Math.round(Math.max(20, w * 0.036));
-      ctx.fillStyle = f.text;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `700 ${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      ctx.letterSpacing = `${Math.round(fs * 0.22)}px`;
-      ctx.fillText(DATE_STR, w / 2, fy + 2);
-      ctx.letterSpacing = '0px';
-    }
-
-    canvas.toBlob(blob => resolve(blob), 'image/png', 0.95);
+    const sr = src.width / src.height, dr = cellW / cellH;
+    let sx = 0, sy = 0, sw = src.width, sh = src.height;
+    if (sr > dr) { sw = src.height * dr; sx = (src.width - sw) / 2; }
+    else { sh = src.width / dr; sy = (src.height - sh) / 2; }
+    ctx.drawImage(src, sx, sy, sw, sh, dx, dy, cellW, cellH);
   });
+
+  if (f.kind === 'film') {
+    const count = lay.id === 'strip4' ? 18 : 14;
+    const holeH = holeW / 0.72, step = h / count;
+    ctx.fillStyle = 'rgba(212,212,216,0.88)';
+    for (let i = 0; i < count; i++) {
+      const hy = step * i + (step - holeH) / 2;
+      ctx.beginPath(); ctx.roundRect((sidePad - holeW) / 2, hy, holeW, holeH, 4); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(w - sidePad + (sidePad - holeW) / 2, hy, holeW, holeH, 4); ctx.fill();
+    }
+    ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 ${Math.round(w * 0.024)}px ui-monospace, Menlo, monospace`;
+    ctx.fillText('400', w - sidePad, h - footerH * 0.22);
+  }
+
+  if (state.showDate) {
+    const fy = h - footerH / 2;
+    const fs = Math.round(Math.max(20, w * 0.036));
+    ctx.fillStyle = f.text;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.letterSpacing = `${Math.round(fs * 0.22)}px`;
+    ctx.fillText(DATE_STR, w / 2, fy + 2);
+    ctx.letterSpacing = '0px';
+  }
+  ctx.restore();
 }
 
-async function openPrintDispenser() {
-  btnSave.disabled = true;
+// === MỞ KHAY IN ẢNH LIVE ===
+function openPrintDispenser() {
+  lastPngBlob = null; lastLiveBlob = null;
+  btnSavePhoto.disabled = true;
+  btnSaveLive.disabled = true;
   machineStatus.textContent = 'Đang in ảnh...';
-  resultImg.classList.remove('printing');
-  lastBlob = await buildResultBlob();
-  resultImg.src = URL.createObjectURL(lastBlob);
-  modal.classList.add('open');
+  savePrompt.textContent = 'Bạn muốn lưu ảnh tĩnh hay video Live?';
 
-  void resultImg.offsetWidth;
-  resultImg.classList.add('printing');
+  const spec = getSpec();
+  const prevW = 480, prevH = Math.round(prevW * (spec.h / spec.w));
+  trayCanvas.width = prevW; trayCanvas.height = prevH;
+  drawCompositeFrame(trayCtx, prevW, prevH, true, 0);
+
+  trayCanvas.classList.remove('printing');
+  modal.classList.add('open');
+  void trayCanvas.offsetWidth;
+  trayCanvas.classList.add('printing');
+
+  // Dựng sẵn PNG full-res ở nền
+  canvas.width = spec.w; canvas.height = spec.h;
+  drawCompositeFrame(canvas.getContext('2d'), spec.w, spec.h, false, 0);
+  canvas.toBlob(blob => { lastPngBlob = blob; }, 'image/png', 0.95);
 
   setTimeout(() => {
     machineStatus.textContent = 'Ảnh đã rơi vào khay nhận';
-    btnSave.disabled = false;
-  }, 1450);
+    btnSavePhoto.disabled = false;
+    btnSaveLive.disabled = !pickVideoMime();
+    if (!pickVideoMime()) btnSaveLive.textContent = 'Live không hỗ trợ';
+    else btnSaveLive.textContent = 'Lưu Live (MP4)';
+  }, 1400);
 }
 
-document.getElementById('btn-close').onclick = () => {
-  modal.classList.remove('open');
-  resultImg.classList.remove('printing');
-  shots = [];
-  renderStage();
-};
-
-btnSave.onclick = async () => {
-  if (!lastBlob) return;
-  const file = new File([lastBlob], `photobooth-${Date.now()}.png`, { type: 'image/png' });
+async function shareOrDownload(blob, filename, mime) {
+  const file = new File([blob], filename, { type: mime });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Photobooth' }); return; } catch {}
   }
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = resultImg.src;
-  a.download = file.name;
-  a.click();
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// 1) LƯU ẢNH TĨNH PNG
+btnSavePhoto.onclick = async () => {
+  if (!lastPngBlob) return;
+  await shareOrDownload(lastPngBlob, `photobooth-${Date.now()}.png`, 'image/png');
+};
+
+// 2) LƯU VIDEO LIVE MP4 (~3.7 GIÂY, CẢ 4 Ô CÙNG CHUYỂN ĐỘNG)
+function pickVideoMime() {
+  if (typeof MediaRecorder === 'undefined') return '';
+  const list = [
+    'video/mp4;codecs=avc1.42E01E',
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm'
+  ];
+  return list.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+}
+
+function renderLiveVideoBlob(onProgress) {
+  return new Promise((resolve, reject) => {
+    const mime = pickVideoMime();
+    if (!mime) return reject(new Error('Trình duyệt không hỗ trợ ghi video.'));
+
+    const spec = getSpec();
+    // Kích thước tối ưu cho IG Story (540x960) & IG Feed (640x800) - mượt trên iPhone
+    const vidW = spec.w === 720 ? 540 : 640;
+    const vidH = Math.round(vidW * (spec.h / spec.w) / 2) * 2;
+
+    const recCanvas = document.createElement('canvas');
+    recCanvas.width = vidW; recCanvas.height = vidH;
+    const rctx = recCanvas.getContext('2d');
+
+    const baseLen = Math.max(18, ...shots.map(s => s.liveFrames.length));
+    const totalFrames = baseLen * 2; // Lặp 2 vòng (~3.7s) để đăng được IG Story/Reels
+
+    const recStream = recCanvas.captureStream(LIVE_FPS);
+    const chunks = [];
+    const recorder = new MediaRecorder(recStream, { mimeType: mime, videoBitsPerSecond: 3200000 });
+    recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => resolve({ blob: new Blob(chunks, { type: mime }), ext: mime.includes('mp4') ? 'mp4' : 'webm', mime });
+    recorder.onerror = e => reject(e.error || new Error('Lỗi ghi video'));
+
+    recorder.start();
+    let f = 0;
+    const intervalMs = Math.round(1000 / LIVE_FPS);
+    const timer = setInterval(() => {
+      drawCompositeFrame(rctx, vidW, vidH, true, f);
+      f++;
+      if (onProgress) onProgress(Math.min(99, Math.round((f / totalFrames) * 100)));
+      if (f >= totalFrames) {
+        clearInterval(timer);
+        setTimeout(() => recorder.stop(), 120);
+      }
+    }, intervalMs);
+  });
+}
+
+btnSaveLive.onclick = async () => {
+  if (state.exporting) return;
+  if (lastLiveBlob) {
+    await shareOrDownload(lastLiveBlob.blob, `photobooth-live-${Date.now()}.${lastLiveBlob.ext}`, lastLiveBlob.mime);
+    return;
+  }
+  state.exporting = true;
+  btnSavePhoto.disabled = true;
+  btnSaveLive.disabled = true;
+  savePrompt.textContent = 'Đang ghép video Live (vài giây)...';
+
+  try {
+    lastLiveBlob = await renderLiveVideoBlob(pct => {
+      btnSaveLive.textContent = `Đang tạo... ${pct}%`;
+    });
+    btnSaveLive.textContent = 'Lưu Live (MP4)';
+    savePrompt.textContent = 'Video Live đã sẵn sàng!';
+    await shareOrDownload(lastLiveBlob.blob, `photobooth-live-${Date.now()}.${lastLiveBlob.ext}`, lastLiveBlob.mime);
+  } catch (e) {
+    savePrompt.textContent = 'Không tạo được Live: ' + e.message;
+    btnSaveLive.textContent = 'Thử lại Live';
+  } finally {
+    state.exporting = false;
+    btnSavePhoto.disabled = false;
+    btnSaveLive.disabled = false;
+  }
+};
+
+document.getElementById('btn-back').onclick = () => {
+  if (state.exporting) return;
+  modal.classList.remove('open');
+  trayCanvas.classList.remove('printing');
+};
+document.getElementById('btn-new').onclick = () => {
+  if (state.exporting) return;
+  modal.classList.remove('open');
+  trayCanvas.classList.remove('printing');
+  shots = [];
+  renderStage();
 };
 
 window.addEventListener('resize', fitFrame);
