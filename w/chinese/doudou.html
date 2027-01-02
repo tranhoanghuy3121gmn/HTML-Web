@@ -1,0 +1,2109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Luyện viết tiếng Trung</title>
+<style>
+  :root {
+    --bg: #111113;
+    --surface: #1b1b1e;
+    --surface-2: #242428;
+    --canvas-bg: #232326;
+    --border: #303035;
+    --text: #f2eee6;
+    --muted: #9a968e;
+    --gold: #a98e5b;
+    --gold-hi: #d8ba7c;
+    --gold-soft: #2e291f;
+    --gold-soft-text: #d6ba82;
+    --red: #df4e4e;
+    --red-soft: rgba(223, 78, 78, 0.14);
+    --blue-bar: #6b9be0;
+    --coral-bar: #d87c74;
+    --cjk-font: "Kaiti SC", "STKaiti", "Songti SC", "PingFang SC", "Noto Serif CJK SC", "Microsoft YaHei", serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0a0a0c;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    height: 100dvh;
+    margin: 0 auto;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .view {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .view.active {
+    display: flex;
+  }
+
+  button {
+    font-family: inherit;
+    color: inherit;
+    border: none;
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  /* ===== HOME ===== */
+  .home-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 24px 90px;
+    position: relative;
+    text-align: center;
+  }
+
+  .home-date {
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    letter-spacing: 0.2px;
+  }
+
+  .home-title {
+    font-size: 34px;
+    font-weight: 700;
+    margin: 0 0 28px;
+    letter-spacing: -0.5px;
+  }
+
+  .hsk-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .hsk-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  .hsk-seg {
+    display: flex;
+    background: var(--surface-2);
+    border-radius: 14px;
+    padding: 4px;
+    gap: 4px;
+    border: 1px solid #2b2b30;
+  }
+
+  .hsk-btn {
+    min-width: 56px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .hsk-btn.active {
+    background: #3a3a40;
+    color: var(--text);
+  }
+
+  .home-count {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+
+  .btn-start {
+    width: 100%;
+    max-width: 280px;
+    height: 60px;
+    border-radius: 30px;
+    background: linear-gradient(180deg, #b39763 0%, #987f4f 100%);
+    color: #fff;
+    font-size: 19px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(169, 142, 91, 0.22);
+  }
+
+  .home-sub {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .btn-review-wrong {
+    margin-top: 22px;
+    padding: 10px 18px;
+    border-radius: 20px;
+    background: var(--gold-soft);
+    border: 1px solid rgba(216, 186, 124, 0.3);
+    color: var(--gold-soft-text);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .mascot {
+    position: absolute;
+    right: 14px;
+    bottom: 22px;
+    pointer-events: none;
+    opacity: 0.92;
+  }
+
+  .zzz {
+    font-size: 12px;
+    font-weight: 700;
+    color: #6b6862;
+    position: absolute;
+    right: 52px;
+    bottom: 58px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1;
+    gap: 5px;
+    animation: floatZ 2.6s ease-in-out infinite;
+  }
+
+  .zzz span:nth-child(1) { font-size: 14px; opacity: 0.8; margin-right: 14px; }
+  .zzz span:nth-child(2) { font-size: 12px; opacity: 0.6; margin-right: 6px; }
+  .zzz span:nth-child(3) { font-size: 10px; opacity: 0.45; }
+
+  @keyframes floatZ {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav-wrap {
+    flex-shrink: 0;
+    padding: 8px 16px 14px;
+    display: flex;
+    justify-content: center;
+    background: linear-gradient(180deg, rgba(17,17,19,0) 0%, var(--bg) 35%);
+  }
+
+  .bottom-nav {
+    display: flex;
+    background: #1b1b1e;
+    border: 1px solid #2c2c31;
+    border-radius: 32px;
+    padding: 6px;
+    gap: 6px;
+    width: 100%;
+    max-width: 280px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+
+  .nav-btn {
+    flex: 1;
+    height: 48px;
+    border-radius: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .nav-btn.active {
+    background: #27272b;
+    color: var(--gold-hi);
+  }
+
+  .nav-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+
+  /* ===== PRACTICE ===== */
+  .topbar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 8px;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--surface-2);
+    border: 1px solid #303036;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+  }
+
+  .icon-btn.saved {
+    color: var(--gold-hi);
+    border-color: rgba(216, 186, 124, 0.45);
+    background: var(--gold-soft);
+  }
+
+  .icon-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .topbar-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .progress-wrap {
+    flex-shrink: 0;
+    padding: 2px 16px 10px;
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .progress-meta strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .progress-track {
+    display: flex;
+    gap: 5px;
+  }
+
+  .prog-seg {
+    flex: 1;
+    height: 5px;
+    border-radius: 3px;
+    background: #27272c;
+    transition: background 0.2s;
+  }
+
+  .prog-seg.current { background: #5a6c94; }
+  .prog-seg.ok { background: var(--gold); }
+  .prog-seg.bad { background: var(--red); }
+
+  .practice-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 16px 16px;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sentence-box {
+    text-align: center;
+    padding: 8px 4px 6px;
+  }
+
+  .sent-pinyin {
+    font-size: 13px;
+    color: var(--gold-hi);
+    min-height: 18px;
+    margin-bottom: 4px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .sent-pinyin.show {
+    opacity: 1;
+  }
+
+  .sent-zh {
+    font-size: 26px;
+    line-height: 1.4;
+    font-family: var(--cjk-font);
+    letter-spacing: 1px;
+    color: var(--text);
+    word-break: keep-all;
+  }
+
+  .sent-zh .hl {
+    color: var(--gold-hi);
+    font-weight: 600;
+  }
+
+  .sent-zh .blank {
+    display: inline-block;
+    min-width: 28px;
+    margin: 0 2px;
+    border-bottom: 2px solid var(--gold-hi);
+    color: transparent;
+    line-height: 1.05;
+    vertical-align: baseline;
+  }
+
+  .chip-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 12px 0 10px;
+  }
+
+  .pill-btn {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 17px;
+    background: var(--gold-soft);
+    border: 1px solid rgba(216, 186, 124, 0.24);
+    color: var(--gold-soft-text);
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pill-btn.active {
+    background: #3d3525;
+    border-color: var(--gold-hi);
+    color: #fff;
+  }
+
+  .pill-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .sent-vi {
+    font-size: 15px;
+    color: #cfcbc2;
+    margin-top: 2px;
+  }
+
+  .word-hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .word-hint strong {
+    color: var(--gold-hi);
+    font-weight: 600;
+  }
+
+  /* ===== WRITING AREA ===== */
+  .write-stage {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .canvas-card {
+    width: 100%;
+    background: var(--canvas-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 10px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .boxes-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .char-box {
+    position: relative;
+    background: #1d1d20;
+    border: 1px solid #35353b;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
+  .grid-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .trace-glyph {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--cjk-font);
+    color: rgba(216, 186, 124, 0.22);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    line-height: 1;
+  }
+
+  .trace-on .trace-glyph {
+    display: flex;
+  }
+
+  .char-canvas {
+    position: relative;
+    z-index: 2;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .canvas-tools {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 6px 10px;
+    margin-top: 8px;
+    border-top: 1px solid #2d2d32;
+  }
+
+  .tool-link {
+    font-size: 13px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+
+  .tool-link:active {
+    background: #2f2f35;
+    color: var(--text);
+  }
+
+  /* ===== RESULT STAGE ===== */
+  .result-stage {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .result-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 2px;
+  }
+
+  .result-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .mark-ok {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 4px solid var(--gold-hi);
+    flex-shrink: 0;
+  }
+
+  .mark-bad {
+    width: 34px;
+    height: 34px;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .mark-bad::before, .mark-bad::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    top: 2px;
+    width: 6px;
+    height: 30px;
+    border-radius: 3px;
+    background: var(--red);
+  }
+  .mark-bad::before { transform: rotate(45deg); }
+  .mark-bad::after { transform: rotate(-45deg); }
+
+  .res-meaning {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .res-score {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .override-btn {
+    padding: 7px 12px;
+    border-radius: 16px;
+    background: var(--surface-2);
+    border: 1px solid #383840;
+    font-size: 12px;
+    color: #dad6cc;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .cmp-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: -4px;
+  }
+
+  .cmp-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .mini-user-box {
+    background: var(--canvas-bg);
+    border: 1px solid #34343a;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .ans-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ans-box {
+    position: relative;
+    background: #17171a;
+    border: 1.5px solid #3c3c44;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--cjk-font);
+    color: var(--text);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .ans-box.wrong {
+    border-color: var(--red);
+    color: var(--red);
+    background: var(--red-soft);
+  }
+
+  .ans-box span {
+    position: relative;
+    z-index: 2;
+    line-height: 1;
+  }
+
+  .stroke-pill {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    background: var(--gold-soft);
+    color: #dfa364;
+    font-weight: 500;
+  }
+
+  .res-pinyin {
+    font-size: 15px;
+    color: #b7b3aa;
+    letter-spacing: 0.5px;
+  }
+
+  /* ===== ACTION BAR ===== */
+  .action-row {
+    margin-top: auto;
+    padding-top: 16px;
+    display: flex;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .btn-sec {
+    flex: 1;
+    height: 48px;
+    border-radius: 24px;
+    background: var(--gold-soft);
+    border: 1px solid rgba(216, 186, 124, 0.25);
+    color: var(--gold-soft-text);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .btn-pri {
+    flex: 1.25;
+    height: 48px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, #b39763 0%, #967d4c 100%);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .btn-pri:disabled {
+    opacity: 0.4;
+    transform: none;
+  }
+
+  /* ===== SUMMARY ===== */
+  .summary-wrap {
+    flex: 1;
+    padding: 28px 18px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+  }
+
+  .score-ring {
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 8px 0 14px;
+    background: conic-gradient(var(--gold-hi) 0deg, #2b2b30 0deg);
+  }
+
+  .score-ring-in {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-ring-in strong { font-size: 26px; }
+  .score-ring-in span { font-size: 12px; color: var(--muted); }
+
+  .sum-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+
+  .sum-item {
+    background: var(--surface);
+    border: 1px solid #29292e;
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sum-zh {
+    font-family: var(--cjk-font);
+    font-size: 22px;
+    margin-right: 10px;
+  }
+
+  .sum-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sum-py { font-size: 12px; color: var(--gold-hi); }
+  .sum-vi { font-size: 13px; color: var(--muted); }
+
+  .sum-badge-ok { color: var(--gold-hi); font-size: 18px; font-weight: 700; }
+  .sum-badge-bad { color: var(--red); font-size: 18px; font-weight: 700; }
+
+  /* ===== RECORDS ===== */
+  .records-wrap {
+    padding: 18px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .page-title {
+    font-size: 19px;
+    font-weight: 700;
+    text-align: center;
+    margin: 0;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid #27272c;
+    border-radius: 18px;
+    padding: 14px;
+  }
+
+  .cal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+
+  .cal-dow, .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+
+  .cal-dow span {
+    font-size: 11px;
+    color: var(--muted);
+    padding-bottom: 4px;
+  }
+
+  .cal-cell {
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: #c8c4bc;
+  }
+
+  .cal-cell.empty { visibility: hidden; }
+  .cal-cell.studied {
+    background: rgba(107, 155, 224, 0.22);
+    color: #dce9fc;
+    font-weight: 600;
+  }
+  .cal-cell.today {
+    border: 1.5px solid var(--gold-hi);
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .stat-line {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+
+  .chart-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 12px;
+  }
+
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 128px;
+    gap: 4px;
+    padding-top: 8px;
+    border-bottom: 1px solid #303036;
+  }
+
+  .bar-col {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .bar-stack {
+    width: 100%;
+    max-width: 14px;
+    display: flex;
+    flex-direction: column-reverse;
+    border-radius: 3px 3px 0 0;
+    overflow: hidden;
+  }
+
+  .bar-ok { background: var(--blue-bar); }
+  .bar-bad { background: var(--coral-bar); }
+
+  .bar-axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot-ok { width: 8px; height: 8px; border-radius: 50%; background: var(--blue-bar); }
+  .dot-bad { width: 8px; height: 8px; border-radius: 50%; background: var(--coral-bar); }
+
+  .saved-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .saved-head h3 { font-size: 15px; margin: 0; }
+
+  .saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .saved-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 9px 12px;
+  }
+
+  .empty-note {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    padding: 10px 0;
+  }
+
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    background: rgba(40, 40, 46, 0.96);
+    border: 1px solid #44444d;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 18px;
+    font-size: 13px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 40;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- VIEW: HOME -->
+  <section class="view active" id="view-home">
+    <div class="home-wrap">
+      <div class="home-date" id="homeDate"></div>
+      <h1 class="home-title">Luyện tập hôm nay</h1>
+
+      <div class="hsk-row">
+        <span class="hsk-label">HSK</span>
+        <div class="hsk-seg" id="hskSeg">
+          <button class="hsk-btn" data-level="1">1</button>
+          <button class="hsk-btn" data-level="2">2</button>
+          <button class="hsk-btn" data-level="3">3</button>
+        </div>
+      </div>
+
+      <div class="home-count" id="homeCount">Số câu cấp độ này: 15</div>
+      <button class="btn-start" id="btnStart">Bắt đầu</button>
+      <div class="home-sub" id="homeSub">10 câu mỗi buổi</div>
+      <button class="btn-review-wrong hidden" id="btnReviewSaved"></button>
+
+      <div class="zzz" aria-hidden="true"><span>Z</span><span>z</span><span>z</span></div>
+      <svg class="mascot" width="76" height="54" viewBox="0 0 76 54" aria-hidden="true">
+        <path d="M12 22 C16 44, 52 48, 72 34" fill="none" stroke="#e5c54f" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="12" cy="20" r="6" fill="#e5c54f"/>
+        <circle cx="8" cy="22" r="3" fill="#e5c54f"/>
+        <circle cx="16" cy="22" r="3" fill="#e5c54f"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- VIEW: PRACTICE -->
+  <section class="view" id="view-practice">
+    <div class="topbar">
+      <button class="icon-btn" id="btnBack" aria-label="Quay lại">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="topbar-title" id="practiceTitle">Luyện viết (HSK 1)</div>
+      <button class="icon-btn" id="btnBookmark" aria-label="Lưu từ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4V4z"/></svg>
+      </button>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="progLeft"><strong>1</strong> / 10</span>
+        <span id="progRemain">còn 9 câu</span>
+      </div>
+      <div class="progress-track" id="progTrack"></div>
+    </div>
+
+    <div class="practice-body">
+      <div class="sentence-box">
+        <div class="sent-pinyin" id="sentPinyin"></div>
+        <div class="sent-zh" id="sentZh"></div>
+        <div class="chip-row">
+          <button class="pill-btn" id="btnPinyin">Pinyin</button>
+          <button class="pill-btn" id="btnListen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.8 5.2a9.5 9.5 0 010 13.6"/></svg>
+            Nghe
+          </button>
+          <button class="pill-btn" id="btnSlow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18a6 6 0 100-12 6 6 0 000 12z"/><path d="M12 8v4l2.5 2"/></svg>
+            Chậm
+          </button>
+        </div>
+        <div class="sent-vi" id="sentVi"></div>
+        <div class="word-hint" id="wordHint"></div>
+      </div>
+
+      <!-- Writing Stage -->
+      <div class="write-stage" id="writeStage">
+        <div class="canvas-card">
+          <div class="boxes-row" id="boxesRow"></div>
+          <div class="canvas-tools">
+            <button class="tool-link" id="btnClear">✕ Xoá hết</button>
+            <button class="tool-link" id="btnUndo">↶ Hoàn tác</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Stage -->
+      <div class="result-stage hidden" id="resultStage">
+        <div class="result-head">
+          <div class="result-left">
+            <div id="resMark" class="mark-ok"></div>
+            <div>
+              <div class="res-meaning" id="resMeaning"></div>
+              <div class="res-score" id="resScore"></div>
+            </div>
+          </div>
+          <button class="override-btn" id="btnOverride">✕ Đánh dấu sai</button>
+        </div>
+
+        <div class="cmp-label">Chữ bạn viết</div>
+        <div class="cmp-row" id="userPreviewRow"></div>
+
+        <div class="res-pinyin" id="resPinyin"></div>
+        <div class="cmp-row" id="ansPreviewRow"></div>
+      </div>
+
+      <!-- Bottom Action Buttons -->
+      <div class="action-row" id="writeActions">
+        <button class="btn-sec" id="btnTrace">Tập nét</button>
+        <button class="btn-pri" id="btnCheck" disabled>Kiểm tra</button>
+      </div>
+      <div class="action-row hidden" id="resultActions">
+        <button class="btn-sec" id="btnPracticeAgain">Tập nét</button>
+        <button class="btn-sec" id="btnRetry">Viết lại</button>
+        <button class="btn-pri" id="btnNext">Tiếp theo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW: SUMMARY -->
+  <section class="view" id="view-summary">
+    <div class="summary-wrap">
+      <h2 style="margin:0;font-size:22px;">Hoàn thành buổi học</h2>
+      <div class="score-ring" id="sumRing">
+        <div class="score-ring-in">
+          <strong id="sumFraction">0/10</strong>
+          <span id="sumPercent">0%</span>
+        </div>
+      </div>
+      <div class="sum-list" id="sumList"></div>
+      <div class="action-row" style="margin-top:8px;">
+        <button class="btn-sec hidden" id="btnRetryWrong">Ôn từ sai</button>
+        <button class="btn-pri" id="btnSumHome">Về trang chủ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW: RECORDS -->
+  <section class="view" id="view-records">
+    <div class="records-wrap">
+      <h2 class="page-title">Lịch sử học tập</h2>
+
+      <div class="card">
+        <div class="cal-head">
+          <span id="calMonthTitle">Tháng 1, 2027</span>
+          <span id="calStreak" style="font-size:12px;color:var(--gold-hi);"></span>
+        </div>
+        <div class="cal-dow">
+          <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="stat-line" id="statLine">Ngày học: 0 · Số câu: 0 · Chính xác: 0%</div>
+      </div>
+
+      <div class="card">
+        <h3 class="chart-title">14 ngày gần nhất</h3>
+        <div class="bar-chart" id="barChart"></div>
+        <div class="bar-axis" id="barAxis"></div>
+        <div class="legend">
+          <span><i class="dot-ok"></i> Đúng</span>
+          <span><i class="dot-bad"></i> Sai</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="saved-head">
+          <h3>Từ cần nhớ (<span id="savedCount">0</span>)</h3>
+          <button class="pill-btn hidden" id="btnSavedPractice" style="height:28px;font-size:12px;padding:0 12px;">Ôn ngay</button>
+        </div>
+        <div class="saved-list" id="savedList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAV (Visible on Home & Records) -->
+  <div class="bottom-nav-wrap" id="bottomNav">
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="home">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+        <span>Trang chủ</span>
+      </button>
+      <button class="nav-btn" data-tab="records">
+        <svg viewBox="0 0 24 24"><path d="M4 13h4v8H4v-8zm6-6h4v14h-4V7zm6 4h4v10h-4V11z"/></svg>
+        <span>Lịch sử</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Verified Simplified Chinese HSK vocabulary & stroke counts
+  const WORDS = [
+    // HSK 1 (15)
+    { id:'h1-1',  lvl:1, w:'你好', py:'nǐ hǎo',     st:[7,6],   vi:'xin chào',           s:'{w}，今天好吗？',       spy:'nǐ hǎo, jīntiān hǎo ma?',              svi:'Xin chào, hôm nay bạn khoẻ không?' },
+    { id:'h1-2',  lvl:1, w:'谢谢', py:'xièxie',     st:[12,12], vi:'cảm ơn',             s:'{w}你的帮助。',         spy:'xièxie nǐ de bāngzhù.',                svi:'Cảm ơn sự giúp đỡ của bạn.' },
+    { id:'h1-3',  lvl:1, w:'再见', py:'zàijiàn',    st:[6,4],   vi:'tạm biệt',           s:'老师，{w}！',           spy:'lǎoshī, zàijiàn!',                     svi:'Tạm biệt thầy/cô!' },
+    { id:'h1-4',  lvl:1, w:'中国', py:'Zhōngguó',   st:[4,8],   vi:'Trung Quốc',         s:'我喜欢{w}菜。',         spy:'wǒ xǐhuan Zhōngguó cài.',              svi:'Tôi thích món ăn Trung Quốc.' },
+    { id:'h1-5',  lvl:1, w:'老师', py:'lǎoshī',     st:[6,6],   vi:'giáo viên',          s:'他是我的{w}。',         spy:'tā shì wǒ de lǎoshī.',                 svi:'Anh ấy là giáo viên của tôi.' },
+    { id:'h1-6',  lvl:1, w:'学生', py:'xuésheng',   st:[8,5],   vi:'học sinh / sinh viên',s:'我是大{w}。',          spy:'wǒ shì dàxuésheng.',                   svi:'Tôi là sinh viên đại học.' },
+    { id:'h1-7',  lvl:1, w:'朋友', py:'péngyou',    st:[8,4],   vi:'bạn bè',             s:'他是我的好{w}。',       spy:'tā shì wǒ de hǎo péngyou.',            svi:'Anh ấy là bạn thân của tôi.' },
+    { id:'h1-8',  lvl:1, w:'今天', py:'jīntiān',    st:[4,4],   vi:'hôm nay',            s:'{w}天气很好。',         spy:'jīntiān tiānqì hěn hǎo.',              svi:'Thời tiết hôm nay rất đẹp.' },
+    { id:'h1-9',  lvl:1, w:'吃饭', py:'chīfàn',     st:[6,7],   vi:'ăn cơm',             s:'我们去{w}吧。',         spy:'wǒmen qù chīfàn ba.',                  svi:'Chúng ta đi ăn cơm nhé.' },
+    { id:'h1-10', lvl:1, w:'喝水', py:'hē shuǐ',    st:[12,4],  vi:'uống nước',          s:'请多{w}。',             spy:'qǐng duō hē shuǐ.',                    svi:'Hãy uống nhiều nước nhé.' },
+    { id:'h1-11', lvl:1, w:'名字', py:'míngzi',     st:[6,6],   vi:'tên',                s:'你叫什么{w}？',         spy:'nǐ jiào shénme míngzi?',               svi:'Bạn tên là gì?' },
+    { id:'h1-12', lvl:1, w:'回家', py:'huíjiā',     st:[6,10],  vi:'về nhà',             s:'我现在{w}。',           spy:'wǒ xiànzài huíjiā.',                   svi:'Bây giờ tôi về nhà.' },
+    { id:'h1-13', lvl:1, w:'学习', py:'xuéxí',      st:[8,3],   vi:'học tập',            s:'我在{w}汉语。',         spy:'wǒ zài xuéxí Hànyǔ.',                  svi:'Tôi đang học tiếng Trung.' },
+    { id:'h1-14', lvl:1, w:'喜欢', py:'xǐhuan',     st:[12,6],  vi:'thích',              s:'我{w}喝茶。',           spy:'wǒ xǐhuan hē chá.',                    svi:'Tôi thích uống trà.' },
+    { id:'h1-15', lvl:1, w:'明天', py:'míngtiān',   st:[8,4],   vi:'ngày mai',           s:'{w}见！',               spy:'míngtiān jiàn!',                       svi:'Hẹn gặp ngày mai!' },
+
+    // HSK 2 (15)
+    { id:'h2-1',  lvl:2, w:'唱歌', py:'chànggē',    st:[11,14], vi:'hát (bài hát)',      s:'晚上我们去{w}吧。',     spy:'wǎnshang wǒmen qù chànggē ba.',        svi:'Tối nay chúng ta đi hát nhé.' },
+    { id:'h2-2',  lvl:2, w:'希望', py:'xīwàng',     st:[7,11],  vi:'hy vọng',            s:'我{w}明年能去中国。',   spy:'wǒ xīwàng míngnián néng qù Zhōngguó.', svi:'Tôi hy vọng năm sau có thể đi Trung Quốc.' },
+    { id:'h2-3',  lvl:2, w:'开始', py:'kāishǐ',     st:[4,8],   vi:'bắt đầu',            s:'我们现在{w}。',         spy:'wǒmen xiànzài kāishǐ.',                svi:'Bây giờ chúng ta bắt đầu.' },
+    { id:'h2-4',  lvl:2, w:'准备', py:'zhǔnbèi',    st:[10,8],  vi:'chuẩn bị',           s:'你{w}好了吗？',         spy:'nǐ zhǔnbèi hǎo le ma?',                svi:'Bạn chuẩn bị xong chưa?' },
+    { id:'h2-5',  lvl:2, w:'帮助', py:'bāngzhù',    st:[9,7],   vi:'giúp đỡ',            s:'谢谢你的{w}。',         spy:'xièxie nǐ de bāngzhù.',                svi:'Cảm ơn bạn đã giúp đỡ.' },
+    { id:'h2-6',  lvl:2, w:'知道', py:'zhīdào',     st:[8,12],  vi:'biết',               s:'我{w}他的名字。',       spy:'wǒ zhīdào tā de míngzi.',              svi:'Tôi biết tên anh ấy.' },
+    { id:'h2-7',  lvl:2, w:'觉得', py:'juéde',      st:[9,11],  vi:'cảm thấy',           s:'我{w}很好吃。',         spy:'wǒ juéde hěn hǎochī.',                 svi:'Tôi thấy rất ngon.' },
+    { id:'h2-8',  lvl:2, w:'时间', py:'shíjiān',    st:[7,7],   vi:'thời gian',          s:'现在没有{w}。',         spy:'xiànzài méiyǒu shíjiān.',              svi:'Bây giờ không có thời gian.' },
+    { id:'h2-9',  lvl:2, w:'身体', py:'shēntǐ',     st:[7,7],   vi:'sức khỏe / cơ thể',  s:'祝你{w}健康！',         spy:'zhù nǐ shēntǐ jiànkāng!',              svi:'Chúc bạn sức khỏe dồi dào!' },
+    { id:'h2-10', lvl:2, w:'高兴', py:'gāoxìng',    st:[10,6],  vi:'vui vẻ',             s:'认识你很{w}。',         spy:'rènshi nǐ hěn gāoxìng.',               svi:'Rất vui được quen biết bạn.' },
+    { id:'h2-11', lvl:2, w:'休息', py:'xiūxi',      st:[6,10],  vi:'nghỉ ngơi',          s:'累了就{w}一下。',       spy:'lèi le jiù xiūxi yíxià.',              svi:'Mệt rồi thì nghỉ một chút đi.' },
+    { id:'h2-12', lvl:2, w:'旅游', py:'lǚyóu',      st:[10,12], vi:'du lịch',            s:'我想去北京{w}。',       spy:'wǒ xiǎng qù Běijīng lǚyóu.',           svi:'Tôi muốn đi Bắc Kinh du lịch.' },
+    { id:'h2-13', lvl:2, w:'运动', py:'yùndòng',    st:[7,6],   vi:'tập thể dục',        s:'每天早上我{w}。',       spy:'měitiān zǎoshang wǒ yùndòng.',         svi:'Mỗi sáng tôi đều tập thể dục.' },
+    { id:'h2-14', lvl:2, w:'问题', py:'wèntí',      st:[6,15],  vi:'câu hỏi / vấn đề',   s:'你有什么{w}吗？',       spy:'nǐ yǒu shénme wèntí ma?',              svi:'Bạn có câu hỏi nào không?' },
+    { id:'h2-15', lvl:2, w:'因为', py:'yīnwèi',     st:[6,4],   vi:'bởi vì',             s:'{w}下雨，我不去了。',   spy:'yīnwèi xiàyǔ, wǒ bú qù le.',           svi:'Vì trời mưa nên tôi không đi nữa.' },
+
+    // HSK 3 (10)
+    { id:'h3-1',  lvl:3, w:'努力', py:'nǔlì',       st:[7,2],   vi:'nỗ lực',             s:'我们要{w}学习。',       spy:'wǒmen yào nǔlì xuéxí.',                svi:'Chúng ta cần nỗ lực học tập.' },
+    { id:'h3-2',  lvl:3, w:'习惯', py:'xíguàn',     st:[3,11],  vi:'thói quen / quen',   s:'我已经{w}了。',         spy:'wǒ yǐjīng xíguàn le.',                 svi:'Tôi đã quen rồi.' },
+    { id:'h3-3',  lvl:3, w:'担心', py:'dānxīn',     st:[8,4],   vi:'lo lắng',            s:'别为我{w}。',           spy:'bié wèi wǒ dānxīn.',                   svi:'Đừng lo lắng cho tôi.' },
+    { id:'h3-4',  lvl:3, w:'决定', py:'juédìng',    st:[6,8],   vi:'quyết định',         s:'我{w}明天出发。',       spy:'wǒ juédìng míngtiān chūfā.',           svi:'Tôi quyết định ngày mai xuất phát.' },
+    { id:'h3-5',  lvl:3, w:'明白', py:'míngbai',    st:[8,5],   vi:'hiểu rõ',            s:'你{w}我的意思吗？',     spy:'nǐ míngbai wǒ de yìsi ma?',            svi:'Bạn hiểu ý tôi không?' },
+    { id:'h3-6',  lvl:3, w:'容易', py:'róngyì',     st:[10,8],  vi:'dễ dàng',            s:'这个汉字很{w}。',       spy:'zhège Hànzì hěn róngyì.',              svi:'Chữ Hán này rất dễ.' },
+    { id:'h3-7',  lvl:3, w:'注意', py:'zhùyì',      st:[8,13],  vi:'chú ý',              s:'过马路要{w}安全。',     spy:'guò mǎlù yào zhùyì ānquán.',           svi:'Qua đường phải chú ý an toàn.' },
+    { id:'h3-8',  lvl:3, w:'记得', py:'jìde',       st:[5,11],  vi:'nhớ',                s:'你{w}带伞吗？',         spy:'nǐ jìde dài sǎn ma?',                  svi:'Bạn nhớ mang ô không?' },
+    { id:'h3-9',  lvl:3, w:'参加', py:'cānjiā',     st:[8,5],   vi:'tham gia',           s:'我也想{w}活动。',       spy:'wǒ yě xiǎng cānjiā huódòng.',          svi:'Tôi cũng muốn tham gia hoạt động.' },
+    { id:'h3-10', lvl:3, w:'快乐', py:'kuàilè',     st:[7,5],   vi:'vui vẻ / hạnh phúc', s:'祝你生日{w}！',         spy:'zhù nǐ shēngrì kuàilè!',               svi:'Chúc bạn sinh nhật vui vẻ!' }
+  ];
+
+  const STORE_KEY = 'doudou_basic_v1';
+  const CJK_FONT = '"Kaiti SC", "STKaiti", "Songti SC", "PingFang SC", "Noto Serif CJK SC", "Microsoft YaHei", serif';
+  const PASS_SCORE = 50;
+
+  let store = { level: 2, history: {}, saved: [] };
+  loadStore();
+
+  // Session state
+  let session = {
+    modeLabel: '',
+    items: [],
+    idx: 0,
+    results: [],        // { ok, score, charResults, loggedDay, loggedOk }
+    showPinyin: false,
+    traceOn: false,
+    inResult: false
+  };
+
+  // Drawing state for active card
+  let charStrokes = []; // [ [ [{x,y,w},...], ... ], ... ]
+  let strokeStack = []; // order of charIdx drawn
+  let charCanvases = [];
+  let boxSize = 160;
+  let toastTimer = null;
+
+  const $ = id => document.getElementById(id);
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          store.level = [1,2,3].includes(parsed.level) ? parsed.level : 2;
+          store.history = parsed.history && typeof parsed.history === 'object' ? parsed.history : {};
+          store.saved = Array.isArray(parsed.saved) ? parsed.saved : [];
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveStore() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  function dateKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function speak(text, rate) {
+    try {
+      if (!('speechSynthesis' in window)) {
+        toast('Trình duyệt chưa hỗ trợ đọc tiếng Trung.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = rate;
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const zh = voices.find(v => /^zh(-|_)CN/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
+      if (zh) u.voice = zh;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      toast('Không phát được âm thanh trên thiết bị này.');
+    }
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function setView(name) {
+    ['home', 'practice', 'summary', 'records'].forEach(v => {
+      $('view-' + v).classList.toggle('active', v === name);
+    });
+    const showNav = name === 'home' || name === 'records';
+    $('bottomNav').classList.toggle('hidden', !showNav);
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === name);
+    });
+    if (name === 'home') renderHome();
+    if (name === 'records') renderRecords();
+  }
+
+  // ===== HOME =====
+  function renderHome() {
+    const days = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+    const now = new Date();
+    $('homeDate').textContent = `${days[now.getDay()]}, ${now.getDate()} tháng ${now.getMonth() + 1}`;
+
+    document.querySelectorAll('.hsk-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.level) === store.level);
+    });
+
+    const pool = WORDS.filter(w => w.lvl === store.level);
+    const per = Math.min(10, pool.length);
+    $('homeCount').textContent = `Số câu cấp độ này: ${pool.length}`;
+    $('homeSub').textContent = `${per} câu mỗi buổi`;
+
+    const savedValid = store.saved.filter(id => WORDS.some(w => w.id === id));
+    const btnRev = $('btnReviewSaved');
+    if (savedValid.length > 0) {
+      btnRev.classList.remove('hidden');
+      btnRev.textContent = `Ôn từ cần nhớ (${savedValid.length})`;
+    } else {
+      btnRev.classList.add('hidden');
+    }
+  }
+
+  function startSession(items, label) {
+    session = {
+      modeLabel: label,
+      items: items,
+      idx: 0,
+      results: new Array(items.length).fill(null),
+      showPinyin: false,
+      traceOn: false,
+      inResult: false
+    };
+    setView('practice');
+    loadCurrentCard(false);
+  }
+
+  // ===== PRACTICE =====
+  function gridSvgMarkup() {
+    return '<svg class="grid-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+      '<line x1="50" y1="0" x2="50" y2="100" stroke="#36363d" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<line x1="0" y1="50" x2="100" y2="50" stroke="#36363d" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<line x1="0" y1="0" x2="100" y2="100" stroke="#2c2c32" stroke-width="0.8" stroke-dasharray="2 4"/>' +
+      '<line x1="100" y1="0" x2="0" y2="100" stroke="#2c2c32" stroke-width="0.8" stroke-dasharray="2 4"/>' +
+      '</svg>';
+  }
+
+  function loadCurrentCard(keepTrace) {
+    const item = session.items[session.idx];
+    const total = session.items.length;
+    session.inResult = false;
+    session.traceOn = Boolean(keepTrace);
+
+    $('practiceTitle').textContent = session.modeLabel;
+    updateBookmarkBtn();
+    renderProgress();
+
+    // Sentence (masked while writing unless tracing)
+    renderSentence(false);
+    $('sentVi').textContent = item.svi;
+    $('wordHint').innerHTML = `Từ cần viết: <strong>${item.vi}</strong> (${item.w.length} chữ)`;
+    $('btnPinyin').classList.toggle('active', session.showPinyin);
+    $('sentPinyin').textContent = `${item.spy}  ·  (${item.py})`;
+    $('sentPinyin').classList.toggle('show', session.showPinyin);
+
+    // Stage toggle
+    $('writeStage').classList.remove('hidden');
+    $('writeActions').classList.remove('hidden');
+    $('resultStage').classList.add('hidden');
+    $('resultActions').classList.add('hidden');
+    $('btnTrace').textContent = session.traceOn ? 'Ẩn mẫu' : 'Tập nét';
+    $('btnTrace').classList.toggle('active', session.traceOn);
+
+    buildDrawingBoxes(item.w);
+    updateCheckBtn();
+  }
+
+  function renderSentence(revealed) {
+    const item = session.items[session.idx];
+    const parts = item.s.split('{w}');
+    const safeBefore = parts[0] || '';
+    const safeAfter = parts[1] || '';
+    if (revealed || session.traceOn) {
+      $('sentZh').innerHTML = `${safeBefore}<span class="hl">${item.w}</span>${safeAfter}`;
+    } else {
+      const blanks = Array.from(item.w).map(() => '<span class="blank">口</span>').join('');
+      $('sentZh').innerHTML = `${safeBefore}${blanks}${safeAfter}`;
+    }
+  }
+
+  function renderProgress() {
+    const total = session.items.length;
+    $('progLeft').innerHTML = `<strong>${session.idx + 1}</strong> / ${total}`;
+    const remain = total - (session.idx + 1);
+    $('progRemain').textContent = remain > 0 ? `còn ${remain} câu` : 'câu cuối';
+    const track = $('progTrack');
+    track.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement('div');
+      seg.className = 'prog-seg';
+      const r = session.results[i];
+      if (r) seg.classList.add(r.ok ? 'ok' : 'bad');
+      else if (i === session.idx) seg.classList.add('current');
+      track.appendChild(seg);
+    }
+  }
+
+  function updateBookmarkBtn() {
+    const item = session.items[session.idx];
+    const isSaved = store.saved.includes(item.id);
+    const btn = $('btnBookmark');
+    btn.classList.toggle('saved', isSaved);
+    btn.querySelector('path').setAttribute('fill', isSaved ? 'currentColor' : 'none');
+  }
+
+  function buildDrawingBoxes(word) {
+    const chars = Array.from(word);
+    const count = chars.length;
+    const appW = $('app').clientWidth || window.innerWidth;
+    const avail = Math.min(appW, 480) - 56;
+    const gap = 10;
+    boxSize = Math.floor(
+      count === 1 ? Math.min(230, avail) :
+      count === 2 ? Math.min(176, (avail - gap) / 2) :
+      Math.min(116, (avail - gap * (count - 1)) / count)
+    );
+
+    const row = $('boxesRow');
+    row.innerHTML = '';
+    row.classList.toggle('trace-on', session.traceOn);
+
+    charStrokes = chars.map(() => []);
+    strokeStack = [];
+    charCanvases = [];
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    chars.forEach((ch, ci) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'char-box';
+      wrap.style.width = boxSize + 'px';
+      wrap.style.height = boxSize + 'px';
+      wrap.innerHTML = gridSvgMarkup();
+
+      const ghost = document.createElement('div');
+      ghost.className = 'trace-glyph';
+      ghost.style.fontSize = Math.round(boxSize * 0.78) + 'px';
+      ghost.textContent = ch;
+      wrap.appendChild(ghost);
+
+      const canvas = document.createElement('canvas');
+      canvas.className = 'char-canvas';
+      canvas.width = Math.round(boxSize * dpr);
+      canvas.height = Math.round(boxSize * dpr);
+      canvas.style.width = boxSize + 'px';
+      canvas.style.height = boxSize + 'px';
+      wrap.appendChild(canvas);
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      attachDrawHandlers(canvas, ctx, ci);
+
+      charCanvases.push({ canvas, ctx, size: boxSize });
+      row.appendChild(wrap);
+    });
+  }
+
+  function attachDrawHandlers(canvas, ctx, ci) {
+    let drawing = false;
+    let activeId = null;
+    let curStroke = null;
+    let lastPt = null;
+    let lastTime = 0;
+
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+      };
+    }
+
+    function start(e) {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      drawing = true;
+      activeId = e.pointerId;
+      const p = getPos(e);
+      const w = 5.4;
+      curStroke = [{ x: p.x, y: p.y, w }];
+      lastPt = p;
+      lastTime = performance.now();
+      drawSegment(ctx, boxSize, p, p, w);
+    }
+
+    function move(e) {
+      if (!drawing || e.pointerId !== activeId) return;
+      e.preventDefault();
+      const p = getPos(e);
+      const now = performance.now();
+      const dt = Math.max(8, now - lastTime);
+      const dist = Math.hypot(p.x - lastPt.x, p.y - lastPt.y) * boxSize;
+      const speed = dist / dt;
+      // Subtle pencil/calligraphy speed taper
+      const targetW = Math.max(3.1, Math.min(6.4, 6.2 - speed * 1.4));
+      const prevW = curStroke[curStroke.length - 1].w;
+      const w = prevW * 0.6 + targetW * 0.4;
+      curStroke.push({ x: p.x, y: p.y, w });
+      drawSegment(ctx, boxSize, lastPt, p, w);
+      lastPt = p;
+      lastTime = now;
+    }
+
+    function end(e) {
+      if (!drawing || (activeId !== null && e.pointerId !== activeId)) return;
+      drawing = false;
+      activeId = null;
+      if (curStroke && curStroke.length > 0) {
+        charStrokes[ci].push(curStroke);
+        strokeStack.push(ci);
+        updateCheckBtn();
+      }
+      curStroke = null;
+      lastPt = null;
+    }
+
+    canvas.addEventListener('pointerdown', start, { passive: false });
+    canvas.addEventListener('pointermove', move, { passive: false });
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', e => {
+      if (drawing && !canvas.hasPointerCapture) end(e);
+    });
+  }
+
+  function drawSegment(ctx, size, p1, p2, w, color) {
+    const x1 = p1.x * size, y1 = p1.y * size;
+    const x2 = p2.x * size, y2 = p2.y * size;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = color || '#ebe6dc';
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    // Faint pencil grain layer
+    if (!color) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = Math.max(1, w * 0.45);
+      ctx.beginPath();
+      ctx.moveTo(x1 + 0.6, y1 - 0.5);
+      ctx.lineTo(x2 + 0.6, y2 - 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function redrawBox(ctx, size, strokes, color, scaleWidth) {
+    ctx.clearRect(0, 0, size, size);
+    for (const s of strokes) {
+      if (s.length === 1) {
+        drawSegment(ctx, size, s[0], s[0], (s[0].w || 5) * (scaleWidth || 1), color);
+      } else {
+        for (let i = 1; i < s.length; i++) {
+          drawSegment(ctx, size, s[i - 1], s[i], (s[i].w || 5) * (scaleWidth || 1), color);
+        }
+      }
+    }
+  }
+
+  function updateCheckBtn() {
+    const hasAny = charStrokes.some(arr => arr.length > 0);
+    $('btnCheck').disabled = !hasAny;
+  }
+
+  // ===== GRADING (Offscreen Pixel Overlap + Stroke Count) =====
+  function scoreChar(ch, targetCount, strokes) {
+    const userCount = strokes.length;
+    if (userCount === 0) return { score: 0, ok: false, userCount: 0, targetCount };
+
+    const S = 96;
+    const tC = document.createElement('canvas'); tC.width = S; tC.height = S;
+    const tCtx = tC.getContext('2d');
+    const tDil = document.createElement('canvas'); tDil.width = S; tDil.height = S;
+    const tdCtx = tDil.getContext('2d');
+
+    const fontSpec = `${Math.round(S * 0.78)}px ${CJK_FONT}`;
+    [tCtx, tdCtx].forEach(c => {
+      c.font = fontSpec;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = '#fff';
+      c.fillText(ch, S / 2, S / 2 + 2);
+    });
+    // Generous tolerance zone around character strokes (no ctx.filter for iOS safety)
+    tdCtx.strokeStyle = '#fff';
+    tdCtx.lineWidth = 17;
+    tdCtx.lineJoin = 'round';
+    tdCtx.strokeText(ch, S / 2, S / 2 + 2);
+
+    const tImg = tCtx.getImageData(0, 0, S, S).data;
+    const tdImg = tdCtx.getImageData(0, 0, S, S).data;
+
+    let tSumX = 0, tSumY = 0, tInk = 0;
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        if (tImg[(y * S + x) * 4 + 3] > 60) {
+          tInk++; tSumX += x; tSumY += y;
+        }
+      }
+    }
+
+    // Fallback if device somehow lacks CJK glyphs
+    const strokeRatio = Math.min(userCount, targetCount) / Math.max(userCount, targetCount);
+    if (tInk < 30) {
+      const fb = Math.round(strokeRatio * 100);
+      return { score: fb, ok: fb >= PASS_SCORE, userCount, targetCount };
+    }
+
+    // Compute user centroid for mild off-center forgiveness (no wild scaling)
+    let uSumX = 0, uSumY = 0, uPts = 0;
+    for (const s of strokes) {
+      for (const p of s) { uSumX += p.x * S; uSumY += p.y * S; uPts++; }
+    }
+    const tx = tSumX / tInk, ty = tSumY / tInk;
+    const ux = uSumX / uPts, uy = uSumY / uPts;
+    const offX = Math.max(-11, Math.min(11, (tx - ux) * 0.55));
+    const offY = Math.max(-11, Math.min(11, (ty - uy) * 0.55));
+
+    const uC = document.createElement('canvas'); uC.width = S; uC.height = S;
+    const uCtx = uC.getContext('2d');
+    const uDil = document.createElement('canvas'); uDil.width = S; uDil.height = S;
+    const udCtx = uDil.getContext('2d');
+
+    function strokeUser(c, lw) {
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      c.strokeStyle = '#fff'; c.lineWidth = lw;
+      for (const s of strokes) {
+        c.beginPath();
+        c.moveTo(s[0].x * S + offX, s[0].y * S + offY);
+        if (s.length === 1) c.lineTo(s[0].x * S + offX + 0.2, s[0].y * S + offY + 0.2);
+        else for (let i = 1; i < s.length; i++) c.lineTo(s[i].x * S + offX, s[i].y * S + offY);
+        c.stroke();
+      }
+    }
+    strokeUser(uCtx, 6);
+    strokeUser(udCtx, 17);
+
+    const uImg = uCtx.getImageData(0, 0, S, S).data;
+    const udImg = udCtx.getImageData(0, 0, S, S).data;
+
+    let uInk = 0, uHit = 0, tHit = 0;
+    for (let i = 3; i < S * S * 4; i += 4) {
+      const hasU = uImg[i] > 60;
+      const hasTD = tdImg[i] > 60;
+      const hasT = tImg[i] > 60;
+      const hasUD = udImg[i] > 60;
+      if (hasU) { uInk++; if (hasTD) uHit++; }
+      if (hasT && hasUD) tHit++;
+    }
+
+    const precision = uInk ? uHit / uInk : 0;
+    const recall = tInk ? tHit / tInk : 0;
+    const f1 = (precision + recall) > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+    const score = Math.round((f1 * 0.78 + strokeRatio * 0.22) * 100);
+    return { score, ok: score >= PASS_SCORE, userCount, targetCount };
+  }
+
+  function recordOutcome(idx, ok) {
+    const today = dateKey(new Date());
+    const prev = session.results[idx];
+    if (prev && prev.loggedDay) {
+      const dayRec = store.history[prev.loggedDay] || { ok: 0, bad: 0 };
+      if (prev.loggedOk && dayRec.ok > 0) dayRec.ok--;
+      if (!prev.loggedOk && dayRec.bad > 0) dayRec.bad--;
+      store.history[prev.loggedDay] = dayRec;
+    }
+    const dayRec = store.history[today] || { ok: 0, bad: 0 };
+    if (ok) dayRec.ok++;
+    else dayRec.bad++;
+    store.history[today] = dayRec;
+
+    // Auto-save wrong word for easy review
+    const item = session.items[idx];
+    if (!ok && !store.saved.includes(item.id)) {
+      store.saved.push(item.id);
+    }
+    saveStore();
+    return today;
+  }
+
+  function showResult() {
+    const item = session.items[session.idx];
+    const chars = Array.from(item.w);
+    const charResults = chars.map((ch, i) => scoreChar(ch, item.st[i], charStrokes[i]));
+    const avgScore = Math.round(charResults.reduce((a, b) => a + b.score, 0) / charResults.length);
+    const allOk = charResults.every(r => r.ok) && avgScore >= PASS_SCORE;
+
+    const loggedDay = recordOutcome(session.idx, allOk);
+    session.results[session.idx] = {
+      ok: allOk,
+      score: avgScore,
+      charResults,
+      loggedDay,
+      loggedOk: allOk
+    };
+    session.inResult = true;
+
+    renderSentence(true);
+    $('sentPinyin').classList.add('show');
+    renderProgress();
+
+    $('writeStage').classList.add('hidden');
+    $('writeActions').classList.add('hidden');
+    $('resultStage').classList.remove('hidden');
+    $('resultActions').classList.remove('hidden');
+    $('btnNext').textContent = session.idx === session.items.length - 1 ? 'Xem kết quả' : 'Tiếp theo';
+
+    updateResultHeader(item, allOk, avgScore);
+
+    // Miniature previews
+    const count = chars.length;
+    const appW = $('app').clientWidth || window.innerWidth;
+    const avail = Math.min(appW, 480) - 56;
+    const pSize = Math.floor(
+      count === 1 ? Math.min(138, avail) :
+      count === 2 ? Math.min(132, (avail - 10) / 2) :
+      Math.min(100, (avail - 20) / 3)
+    );
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const userRow = $('userPreviewRow');
+    userRow.innerHTML = '';
+    chars.forEach((_, i) => {
+      const box = document.createElement('div');
+      box.className = 'mini-user-box';
+      box.style.width = pSize + 'px';
+      box.style.height = pSize + 'px';
+      const c = document.createElement('canvas');
+      c.width = Math.round(pSize * dpr);
+      c.height = Math.round(pSize * dpr);
+      c.style.width = pSize + 'px';
+      c.style.height = pSize + 'px';
+      const cx = c.getContext('2d');
+      cx.scale(dpr, dpr);
+      redrawBox(cx, pSize, charStrokes[i], '#ebe6dc', pSize / boxSize);
+      box.appendChild(c);
+      userRow.appendChild(box);
+    });
+
+    $('resPinyin').textContent = item.py;
+
+    const ansRow = $('ansPreviewRow');
+    ansRow.innerHTML = '';
+    chars.forEach((ch, i) => {
+      const cr = charResults[i];
+      const col = document.createElement('div');
+      col.className = 'ans-col';
+
+      const ab = document.createElement('button');
+      ab.className = 'ans-box' + (cr.ok ? '' : ' wrong');
+      ab.style.width = pSize + 'px';
+      ab.style.height = pSize + 'px';
+      ab.style.fontSize = Math.round(pSize * 0.72) + 'px';
+      ab.innerHTML = gridSvgMarkup() + `<span>${ch}</span>`;
+      ab.addEventListener('click', () => speak(ch, 0.8));
+
+      const sp = document.createElement('div');
+      sp.className = 'stroke-pill';
+      sp.textContent = `${cr.targetCount} (bạn: ${cr.userCount})`;
+
+      col.appendChild(ab);
+      col.appendChild(sp);
+      ansRow.appendChild(col);
+    });
+    updateBookmarkBtn();
+  }
+
+  function updateResultHeader(item, ok, score) {
+    $('resMark').className = ok ? 'mark-ok' : 'mark-bad';
+    $('resMeaning').textContent = item.vi;
+    $('resScore').textContent = `Độ khớp: ${score}% · Chạm chữ mẫu để nghe`;
+    $('btnOverride').textContent = ok ? '✕ Đánh dấu sai' : '○ Đánh dấu đúng';
+  }
+
+  function showSummary() {
+    setView('summary');
+    const total = session.items.length;
+    const okCount = session.results.filter(r => r && r.ok).length;
+    const pct = total ? Math.round((okCount / total) * 100) : 0;
+
+    $('sumFraction').textContent = `${okCount}/${total}`;
+    $('sumPercent').textContent = `${pct}%`;
+    const deg = Math.round((pct / 100) * 360);
+    $('sumRing').style.background = `conic-gradient(var(--gold-hi) ${deg}deg, #2b2b30 ${deg}deg)`;
+
+    const list = $('sumList');
+    list.innerHTML = '';
+    const wrongItems = [];
+    session.items.forEach((item, i) => {
+      const ok = session.results[i] && session.results[i].ok;
+      if (!ok) wrongItems.push(item);
+
+      const row = document.createElement('div');
+      row.className = 'sum-item';
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;">
+          <div class="sum-zh">${item.w}</div>
+          <div class="sum-info">
+            <span class="sum-py">${item.py}</span>
+            <span class="sum-vi">${item.vi}</span>
+          </div>
+        </div>
+        <div class="${ok ? 'sum-badge-ok' : 'sum-badge-bad'}">${ok ? '○' : '✕'}</div>
+      `;
+      row.addEventListener('click', () => speak(item.w, 0.9));
+      list.appendChild(row);
+    });
+
+    const btnW = $('btnRetryWrong');
+    if (wrongItems.length > 0) {
+      btnW.classList.remove('hidden');
+      btnW.onclick = () => startSession(wrongItems, `Ôn từ sai (${wrongItems.length})`);
+    } else {
+      btnW.classList.add('hidden');
+    }
+  }
+
+  // ===== RECORDS =====
+  function renderRecords() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const todayStr = dateKey(now);
+
+    $('calMonthTitle').textContent = `Tháng ${m + 1}, ${y}`;
+    const first = new Date(y, m, 1);
+    const offset = (first.getDay() + 6) % 7; // Mon=0
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+    const grid = $('calGrid');
+    grid.innerHTML = '';
+    for (let i = 0; i < offset; i++) {
+      const e = document.createElement('div');
+      e.className = 'cal-cell empty';
+      grid.appendChild(e);
+    }
+
+    let studyDays = 0;
+    let totalOk = 0;
+    let totalBad = 0;
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${y}-${String(m + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const rec = store.history[key];
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell';
+      cell.textContent = d;
+      if (rec && (rec.ok + rec.bad) > 0) {
+        cell.classList.add('studied');
+        studyDays++;
+        totalOk += rec.ok;
+        totalBad += rec.bad;
+      }
+      if (key === todayStr) cell.classList.add('today');
+      grid.appendChild(cell);
+    }
+
+    const totalQ = totalOk + totalBad;
+    const acc = totalQ ? Math.round((totalOk / totalQ) * 100) : 0;
+    $('statLine').textContent = `Ngày học: ${studyDays} · Số câu: ${totalQ} · Chính xác: ${acc}%`;
+
+    // Streak
+    let streak = 0;
+    for (let back = 0; back < 60; back++) {
+      const dt = new Date(now);
+      dt.setDate(now.getDate() - back);
+      const r = store.history[dateKey(dt)];
+      if (r && (r.ok + r.bad) > 0) streak++;
+      else if (back > 0) break;
+    }
+    $('calStreak').textContent = streak > 0 ? `Chuỗi: ${streak} ngày` : '';
+
+    // 14-day stacked bar chart
+    const days14 = [];
+    let maxVal = 10;
+    for (let back = 13; back >= 0; back--) {
+      const dt = new Date(now);
+      dt.setDate(now.getDate() - back);
+      const r = store.history[dateKey(dt)] || { ok: 0, bad: 0 };
+      maxVal = Math.max(maxVal, r.ok + r.bad);
+      days14.push({ dt, ok: r.ok, bad: r.bad });
+    }
+
+    const chart = $('barChart');
+    chart.innerHTML = '';
+    days14.forEach(item => {
+      const col = document.createElement('div');
+      col.className = 'bar-col';
+      const total = item.ok + item.bad;
+      if (total > 0) {
+        const stack = document.createElement('div');
+        stack.className = 'bar-stack';
+        stack.style.height = Math.max(6, Math.round((total / maxVal) * 100)) + '%';
+        if (item.ok > 0) {
+          const bo = document.createElement('div');
+          bo.className = 'bar-ok';
+          bo.style.height = (item.ok / total * 100) + '%';
+          stack.appendChild(bo);
+        }
+        if (item.bad > 0) {
+          const bb = document.createElement('div');
+          bb.className = 'bar-bad';
+          bb.style.height = (item.bad / total * 100) + '%';
+          stack.appendChild(bb);
+        }
+        col.appendChild(stack);
+      }
+      chart.appendChild(col);
+    });
+
+    const axis = $('barAxis');
+    axis.innerHTML = '';
+    [0, 4, 9, 13].forEach(i => {
+      const dt = days14[i].dt;
+      const sp = document.createElement('span');
+      sp.textContent = `${dt.getDate()}/${dt.getMonth() + 1}`;
+      axis.appendChild(sp);
+    });
+
+    // Saved / Review list
+    const savedWords = store.saved.map(id => WORDS.find(w => w.id === id)).filter(Boolean);
+    $('savedCount').textContent = savedWords.length;
+    const btnSP = $('btnSavedPractice');
+    btnSP.classList.toggle('hidden', savedWords.length === 0);
+
+    const sList = $('savedList');
+    sList.innerHTML = '';
+    if (savedWords.length === 0) {
+      sList.innerHTML = '<div class="empty-note">Chưa có từ nào được lưu. Từ viết sai hoặc bấm lưu sẽ xuất hiện ở đây.</div>';
+    } else {
+      savedWords.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'saved-item';
+        const left = document.createElement('div');
+        left.style.cssText = 'display:flex;align-items:center;cursor:pointer;flex:1;';
+        left.innerHTML = `<div class="sum-zh" style="font-size:20px;">${item.w}</div>
+          <div class="sum-info"><span class="sum-py">${item.py}</span><span class="sum-vi">${item.vi}</span></div>`;
+        left.addEventListener('click', () => speak(item.w, 0.9));
+
+        const del = document.createElement('button');
+        del.textContent = '×';
+        del.style.cssText = 'font-size:20px;color:var(--muted);padding:4px 10px;';
+        del.addEventListener('click', () => {
+          store.saved = store.saved.filter(id => id !== item.id);
+          saveStore();
+          renderRecords();
+        });
+
+        row.appendChild(left);
+        row.appendChild(del);
+        sList.appendChild(row);
+      });
+    }
+  }
+
+  // ===== EVENTS =====
+  document.querySelectorAll('.hsk-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      store.level = Number(btn.dataset.level);
+      saveStore();
+      renderHome();
+    });
+  });
+
+  $('btnStart').addEventListener('click', () => {
+    const pool = WORDS.filter(w => w.lvl === store.level);
+    const list = shuffle(pool).slice(0, 10);
+    startSession(list, `Luyện viết (HSK ${store.level})`);
+  });
+
+  $('btnReviewSaved').addEventListener('click', () => {
+    const list = store.saved.map(id => WORDS.find(w => w.id === id)).filter(Boolean);
+    if (list.length) startSession(shuffle(list).slice(0, 10), 'Ôn từ cần nhớ');
+  });
+
+  $('btnSavedPractice').addEventListener('click', () => {
+    const list = store.saved.map(id => WORDS.find(w => w.id === id)).filter(Boolean);
+    if (list.length) startSession(shuffle(list).slice(0, 10), 'Ôn từ cần nhớ');
+  });
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => setView(btn.dataset.tab));
+  });
+
+  $('btnBack').addEventListener('click', () => setView('home'));
+
+  $('btnBookmark').addEventListener('click', () => {
+    const item = session.items[session.idx];
+    if (store.saved.includes(item.id)) {
+      store.saved = store.saved.filter(id => id !== item.id);
+      toast('Đã bỏ lưu từ này');
+    } else {
+      store.saved.push(item.id);
+      toast('Đã lưu vào Từ cần nhớ');
+    }
+    saveStore();
+    updateBookmarkBtn();
+  });
+
+  $('btnPinyin').addEventListener('click', () => {
+    session.showPinyin = !session.showPinyin;
+    $('btnPinyin').classList.toggle('active', session.showPinyin);
+    $('sentPinyin').classList.toggle('show', session.showPinyin);
+  });
+
+  $('btnListen').addEventListener('click', () => {
+    const item = session.items[session.idx];
+    speak(item.s.replace('{w}', item.w), 0.92);
+  });
+
+  $('btnSlow').addEventListener('click', () => {
+    const item = session.items[session.idx];
+    speak(item.s.replace('{w}', item.w), 0.55);
+  });
+
+  $('btnClear').addEventListener('click', () => {
+    charStrokes = charStrokes.map(() => []);
+    strokeStack = [];
+    charCanvases.forEach(c => c.ctx.clearRect(0, 0, c.size, c.size));
+    updateCheckBtn();
+  });
+
+  $('btnUndo').addEventListener('click', () => {
+    const ci = strokeStack.pop();
+    if (ci === undefined) return;
+    charStrokes[ci].pop();
+    const obj = charCanvases[ci];
+    redrawBox(obj.ctx, obj.size, charStrokes[ci], '#ebe6dc', 1);
+    updateCheckBtn();
+  });
+
+  $('btnTrace').addEventListener('click', () => {
+    session.traceOn = !session.traceOn;
+    $('boxesRow').classList.toggle('trace-on', session.traceOn);
+    $('btnTrace').textContent = session.traceOn ? 'Ẩn mẫu' : 'Tập nét';
+    $('btnTrace').classList.toggle('active', session.traceOn);
+    renderSentence(session.inResult);
+  });
+
+  $('btnCheck').addEventListener('click', showResult);
+
+  $('btnOverride').addEventListener('click', () => {
+    const cur = session.results[session.idx];
+    if (!cur) return;
+    const nextOk = !cur.ok;
+    const day = recordOutcome(session.idx, nextOk);
+    cur.ok = nextOk;
+    cur.loggedDay = day;
+    cur.loggedOk = nextOk;
+    updateResultHeader(session.items[session.idx], nextOk, cur.score);
+    renderProgress();
+    // Sync border highlight on answer boxes
+    document.querySelectorAll('#ansPreviewRow .ans-box').forEach((el, i) => {
+      el.classList.toggle('wrong', !nextOk && !(cur.charResults[i] && cur.charResults[i].ok && false));
+    });
+    if (nextOk) {
+      document.querySelectorAll('#ansPreviewRow .ans-box').forEach(el => el.classList.remove('wrong'));
+    }
+  });
+
+  $('btnPracticeAgain').addEventListener('click', () => loadCurrentCard(true));
+  $('btnRetry').addEventListener('click', () => loadCurrentCard(false));
+
+  $('btnNext').addEventListener('click', () => {
+    if (session.idx < session.items.length - 1) {
+      session.idx++;
+      loadCurrentCard(false);
+    } else {
+      showSummary();
+    }
+  });
+
+  $('btnSumHome').addEventListener('click', () => setView('home'));
+
+  // Init
+  renderHome();
+})();
+</script>
+</body>
+</html>
