@@ -27,6 +27,9 @@
   * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   html, body {
@@ -37,6 +40,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     height: 100dvh;
     overflow: hidden;
+    overscroll-behavior: none;
   }
 
   .app {
@@ -73,8 +77,6 @@
     background: none;
     cursor: pointer;
     touch-action: manipulation;
-    user-select: none;
-    -webkit-user-select: none;
   }
 
   button:active {
@@ -203,6 +205,7 @@
     line-height: 1;
     gap: 5px;
     animation: floatZ 2.6s ease-in-out infinite;
+    pointer-events: none;
   }
 
   .zzz span:nth-child(1) { font-size: 14px; opacity: 0.8; margin-right: 14px; }
@@ -452,6 +455,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    touch-action: none;
   }
 
   .boxes-row {
@@ -460,6 +464,7 @@
     align-items: center;
     gap: 10px;
     width: 100%;
+    touch-action: none;
   }
 
   .char-box {
@@ -470,6 +475,7 @@
     overflow: hidden;
     flex-shrink: 0;
     touch-action: none;
+    -webkit-user-drag: none;
   }
 
   .grid-svg {
@@ -489,8 +495,6 @@
     font-family: var(--cjk-font);
     color: rgba(216, 186, 124, 0.22);
     pointer-events: none;
-    user-select: none;
-    -webkit-user-select: none;
     line-height: 1;
   }
 
@@ -498,12 +502,23 @@
     display: flex;
   }
 
-  .char-canvas {
-    position: relative;
-    z-index: 2;
+  .char-canvas,
+  .live-canvas {
+    position: absolute;
+    inset: 0;
     display: block;
     touch-action: none;
+    -webkit-user-drag: none;
+  }
+
+  .char-canvas {
+    z-index: 2;
     cursor: crosshair;
+  }
+
+  .live-canvas {
+    z-index: 3;
+    pointer-events: none;
   }
 
   .canvas-tools {
@@ -554,6 +569,7 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
+    flex: 1;
   }
 
   .mark-ok {
@@ -596,6 +612,9 @@
   .res-score {
     font-size: 12px;
     color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .override-btn {
@@ -1043,7 +1062,7 @@
 
       <!-- Writing Stage -->
       <div class="write-stage" id="writeStage">
-        <div class="canvas-card">
+        <div class="canvas-card" id="canvasCard">
           <div class="boxes-row" id="boxesRow"></div>
           <div class="canvas-tools">
             <button class="tool-link" id="btnClear">✕ Xoá hết</button>
@@ -1057,7 +1076,7 @@
         <div class="result-head">
           <div class="result-left">
             <div id="resMark" class="mark-ok"></div>
-            <div>
+            <div style="min-width:0;">
               <div class="res-meaning" id="resMeaning"></div>
               <div class="res-score" id="resScore"></div>
             </div>
@@ -1140,7 +1159,7 @@
     </div>
   </section>
 
-  <!-- BOTTOM NAV (Visible on Home & Records) -->
+  <!-- BOTTOM NAV -->
   <div class="bottom-nav-wrap" id="bottomNav">
     <nav class="bottom-nav">
       <button class="nav-btn active" data-tab="home">
@@ -1161,53 +1180,52 @@
 (() => {
   'use strict';
 
-  // Verified Simplified Chinese HSK vocabulary & stroke counts
   const WORDS = [
     // HSK 1 (15)
-    { id:'h1-1',  lvl:1, w:'你好', py:'nǐ hǎo',     st:[7,6],   vi:'xin chào',           s:'{w}，今天好吗？',       spy:'nǐ hǎo, jīntiān hǎo ma?',              svi:'Xin chào, hôm nay bạn khoẻ không?' },
-    { id:'h1-2',  lvl:1, w:'谢谢', py:'xièxie',     st:[12,12], vi:'cảm ơn',             s:'{w}你的帮助。',         spy:'xièxie nǐ de bāngzhù.',                svi:'Cảm ơn sự giúp đỡ của bạn.' },
-    { id:'h1-3',  lvl:1, w:'再见', py:'zàijiàn',    st:[6,4],   vi:'tạm biệt',           s:'老师，{w}！',           spy:'lǎoshī, zàijiàn!',                     svi:'Tạm biệt thầy/cô!' },
-    { id:'h1-4',  lvl:1, w:'中国', py:'Zhōngguó',   st:[4,8],   vi:'Trung Quốc',         s:'我喜欢{w}菜。',         spy:'wǒ xǐhuan Zhōngguó cài.',              svi:'Tôi thích món ăn Trung Quốc.' },
-    { id:'h1-5',  lvl:1, w:'老师', py:'lǎoshī',     st:[6,6],   vi:'giáo viên',          s:'他是我的{w}。',         spy:'tā shì wǒ de lǎoshī.',                 svi:'Anh ấy là giáo viên của tôi.' },
+    { id:'h1-1',  lvl:1, w:'你好', py:'nǐ hǎo',     st:[7,6],   vi:'xin chào',            s:'{w}，今天好吗？',       spy:'nǐ hǎo, jīntiān hǎo ma?',              svi:'Xin chào, hôm nay bạn khoẻ không?' },
+    { id:'h1-2',  lvl:1, w:'谢谢', py:'xièxie',     st:[12,12], vi:'cảm ơn',              s:'{w}你的帮助。',         spy:'xièxie nǐ de bāngzhù.',                svi:'Cảm ơn sự giúp đỡ của bạn.' },
+    { id:'h1-3',  lvl:1, w:'再见', py:'zàijiàn',    st:[6,4],   vi:'tạm biệt',            s:'老师，{w}！',           spy:'lǎoshī, zàijiàn!',                     svi:'Tạm biệt thầy/cô!' },
+    { id:'h1-4',  lvl:1, w:'中国', py:'Zhōngguó',   st:[4,8],   vi:'Trung Quốc',          s:'我喜欢{w}菜。',         spy:'wǒ xǐhuan Zhōngguó cài.',              svi:'Tôi thích món ăn Trung Quốc.' },
+    { id:'h1-5',  lvl:1, w:'老师', py:'lǎoshī',     st:[6,6],   vi:'giáo viên',           s:'他是我的{w}。',         spy:'tā shì wǒ de lǎoshī.',                 svi:'Anh ấy là giáo viên của tôi.' },
     { id:'h1-6',  lvl:1, w:'学生', py:'xuésheng',   st:[8,5],   vi:'học sinh / sinh viên',s:'我是大{w}。',          spy:'wǒ shì dàxuésheng.',                   svi:'Tôi là sinh viên đại học.' },
-    { id:'h1-7',  lvl:1, w:'朋友', py:'péngyou',    st:[8,4],   vi:'bạn bè',             s:'他是我的好{w}。',       spy:'tā shì wǒ de hǎo péngyou.',            svi:'Anh ấy là bạn thân của tôi.' },
-    { id:'h1-8',  lvl:1, w:'今天', py:'jīntiān',    st:[4,4],   vi:'hôm nay',            s:'{w}天气很好。',         spy:'jīntiān tiānqì hěn hǎo.',              svi:'Thời tiết hôm nay rất đẹp.' },
-    { id:'h1-9',  lvl:1, w:'吃饭', py:'chīfàn',     st:[6,7],   vi:'ăn cơm',             s:'我们去{w}吧。',         spy:'wǒmen qù chīfàn ba.',                  svi:'Chúng ta đi ăn cơm nhé.' },
-    { id:'h1-10', lvl:1, w:'喝水', py:'hē shuǐ',    st:[12,4],  vi:'uống nước',          s:'请多{w}。',             spy:'qǐng duō hē shuǐ.',                    svi:'Hãy uống nhiều nước nhé.' },
-    { id:'h1-11', lvl:1, w:'名字', py:'míngzi',     st:[6,6],   vi:'tên',                s:'你叫什么{w}？',         spy:'nǐ jiào shénme míngzi?',               svi:'Bạn tên là gì?' },
-    { id:'h1-12', lvl:1, w:'回家', py:'huíjiā',     st:[6,10],  vi:'về nhà',             s:'我现在{w}。',           spy:'wǒ xiànzài huíjiā.',                   svi:'Bây giờ tôi về nhà.' },
-    { id:'h1-13', lvl:1, w:'学习', py:'xuéxí',      st:[8,3],   vi:'học tập',            s:'我在{w}汉语。',         spy:'wǒ zài xuéxí Hànyǔ.',                  svi:'Tôi đang học tiếng Trung.' },
-    { id:'h1-14', lvl:1, w:'喜欢', py:'xǐhuan',     st:[12,6],  vi:'thích',              s:'我{w}喝茶。',           spy:'wǒ xǐhuan hē chá.',                    svi:'Tôi thích uống trà.' },
-    { id:'h1-15', lvl:1, w:'明天', py:'míngtiān',   st:[8,4],   vi:'ngày mai',           s:'{w}见！',               spy:'míngtiān jiàn!',                       svi:'Hẹn gặp ngày mai!' },
+    { id:'h1-7',  lvl:1, w:'朋友', py:'péngyou',    st:[8,4],   vi:'bạn bè',              s:'他是我的好{w}。',       spy:'tā shì wǒ de hǎo péngyou.',            svi:'Anh ấy là bạn thân của tôi.' },
+    { id:'h1-8',  lvl:1, w:'今天', py:'jīntiān',    st:[4,4],   vi:'hôm nay',             s:'{w}天气很好。',         spy:'jīntiān tiānqì hěn hǎo.',              svi:'Thời tiết hôm nay rất đẹp.' },
+    { id:'h1-9',  lvl:1, w:'吃饭', py:'chīfàn',     st:[6,7],   vi:'ăn cơm',              s:'我们去{w}吧。',         spy:'wǒmen qù chīfàn ba.',                  svi:'Chúng ta đi ăn cơm nhé.' },
+    { id:'h1-10', lvl:1, w:'喝水', py:'hē shuǐ',    st:[12,4],  vi:'uống nước',           s:'请多{w}。',             spy:'qǐng duō hē shuǐ.',                    svi:'Hãy uống nhiều nước nhé.' },
+    { id:'h1-11', lvl:1, w:'名字', py:'míngzi',     st:[6,6],   vi:'tên',                 s:'你叫什么{w}？',         spy:'nǐ jiào shénme míngzi?',               svi:'Bạn tên là gì?' },
+    { id:'h1-12', lvl:1, w:'回家', py:'huíjiā',     st:[6,10],  vi:'về nhà',              s:'我现在{w}。',           spy:'wǒ xiànzài huíjiā.',                   svi:'Bây giờ tôi về nhà.' },
+    { id:'h1-13', lvl:1, w:'学习', py:'xuéxí',      st:[8,3],   vi:'học tập',             s:'我在{w}汉语。',         spy:'wǒ zài xuéxí Hànyǔ.',                  svi:'Tôi đang học tiếng Trung.' },
+    { id:'h1-14', lvl:1, w:'喜欢', py:'xǐhuan',     st:[12,6],  vi:'thích',               s:'我{w}喝茶。',           spy:'wǒ xǐhuan hē chá.',                    svi:'Tôi thích uống trà.' },
+    { id:'h1-15', lvl:1, w:'明天', py:'míngtiān',   st:[8,4],   vi:'ngày mai',            s:'{w}见！',               spy:'míngtiān jiàn!',                       svi:'Hẹn gặp ngày mai!' },
 
     // HSK 2 (15)
-    { id:'h2-1',  lvl:2, w:'唱歌', py:'chànggē',    st:[11,14], vi:'hát (bài hát)',      s:'晚上我们去{w}吧。',     spy:'wǎnshang wǒmen qù chànggē ba.',        svi:'Tối nay chúng ta đi hát nhé.' },
-    { id:'h2-2',  lvl:2, w:'希望', py:'xīwàng',     st:[7,11],  vi:'hy vọng',            s:'我{w}明年能去中国。',   spy:'wǒ xīwàng míngnián néng qù Zhōngguó.', svi:'Tôi hy vọng năm sau có thể đi Trung Quốc.' },
-    { id:'h2-3',  lvl:2, w:'开始', py:'kāishǐ',     st:[4,8],   vi:'bắt đầu',            s:'我们现在{w}。',         spy:'wǒmen xiànzài kāishǐ.',                svi:'Bây giờ chúng ta bắt đầu.' },
-    { id:'h2-4',  lvl:2, w:'准备', py:'zhǔnbèi',    st:[10,8],  vi:'chuẩn bị',           s:'你{w}好了吗？',         spy:'nǐ zhǔnbèi hǎo le ma?',                svi:'Bạn chuẩn bị xong chưa?' },
-    { id:'h2-5',  lvl:2, w:'帮助', py:'bāngzhù',    st:[9,7],   vi:'giúp đỡ',            s:'谢谢你的{w}。',         spy:'xièxie nǐ de bāngzhù.',                svi:'Cảm ơn bạn đã giúp đỡ.' },
-    { id:'h2-6',  lvl:2, w:'知道', py:'zhīdào',     st:[8,12],  vi:'biết',               s:'我{w}他的名字。',       spy:'wǒ zhīdào tā de míngzi.',              svi:'Tôi biết tên anh ấy.' },
-    { id:'h2-7',  lvl:2, w:'觉得', py:'juéde',      st:[9,11],  vi:'cảm thấy',           s:'我{w}很好吃。',         spy:'wǒ juéde hěn hǎochī.',                 svi:'Tôi thấy rất ngon.' },
-    { id:'h2-8',  lvl:2, w:'时间', py:'shíjiān',    st:[7,7],   vi:'thời gian',          s:'现在没有{w}。',         spy:'xiànzài méiyǒu shíjiān.',              svi:'Bây giờ không có thời gian.' },
-    { id:'h2-9',  lvl:2, w:'身体', py:'shēntǐ',     st:[7,7],   vi:'sức khỏe / cơ thể',  s:'祝你{w}健康！',         spy:'zhù nǐ shēntǐ jiànkāng!',              svi:'Chúc bạn sức khỏe dồi dào!' },
-    { id:'h2-10', lvl:2, w:'高兴', py:'gāoxìng',    st:[10,6],  vi:'vui vẻ',             s:'认识你很{w}。',         spy:'rènshi nǐ hěn gāoxìng.',               svi:'Rất vui được quen biết bạn.' },
-    { id:'h2-11', lvl:2, w:'休息', py:'xiūxi',      st:[6,10],  vi:'nghỉ ngơi',          s:'累了就{w}一下。',       spy:'lèi le jiù xiūxi yíxià.',              svi:'Mệt rồi thì nghỉ một chút đi.' },
-    { id:'h2-12', lvl:2, w:'旅游', py:'lǚyóu',      st:[10,12], vi:'du lịch',            s:'我想去北京{w}。',       spy:'wǒ xiǎng qù Běijīng lǚyóu.',           svi:'Tôi muốn đi Bắc Kinh du lịch.' },
-    { id:'h2-13', lvl:2, w:'运动', py:'yùndòng',    st:[7,6],   vi:'tập thể dục',        s:'每天早上我{w}。',       spy:'měitiān zǎoshang wǒ yùndòng.',         svi:'Mỗi sáng tôi đều tập thể dục.' },
-    { id:'h2-14', lvl:2, w:'问题', py:'wèntí',      st:[6,15],  vi:'câu hỏi / vấn đề',   s:'你有什么{w}吗？',       spy:'nǐ yǒu shénme wèntí ma?',              svi:'Bạn có câu hỏi nào không?' },
-    { id:'h2-15', lvl:2, w:'因为', py:'yīnwèi',     st:[6,4],   vi:'bởi vì',             s:'{w}下雨，我不去了。',   spy:'yīnwèi xiàyǔ, wǒ bú qù le.',           svi:'Vì trời mưa nên tôi không đi nữa.' },
+    { id:'h2-1',  lvl:2, w:'唱歌', py:'chànggē',    st:[11,14], vi:'hát (bài hát)',       s:'晚上我们去{w}吧。',     spy:'wǎnshang wǒmen qù chànggē ba.',        svi:'Tối nay chúng ta đi hát nhé.' },
+    { id:'h2-2',  lvl:2, w:'希望', py:'xīwàng',     st:[7,11],  vi:'hy vọng',             s:'我{w}明年能去中国。',   spy:'wǒ xīwàng míngnián néng qù Zhōngguó.', svi:'Tôi hy vọng năm sau có thể đi Trung Quốc.' },
+    { id:'h2-3',  lvl:2, w:'开始', py:'kāishǐ',     st:[4,8],   vi:'bắt đầu',             s:'我们现在{w}。',         spy:'wǒmen xiànzài kāishǐ.',                svi:'Bây giờ chúng ta bắt đầu.' },
+    { id:'h2-4',  lvl:2, w:'准备', py:'zhǔnbèi',    st:[10,8],  vi:'chuẩn bị',            s:'你{w}好了吗？',         spy:'nǐ zhǔnbèi hǎo le ma?',                svi:'Bạn chuẩn bị xong chưa?' },
+    { id:'h2-5',  lvl:2, w:'帮助', py:'bāngzhù',    st:[9,7],   vi:'giúp đỡ',             s:'谢谢你的{w}。',         spy:'xièxie nǐ de bāngzhù.',                svi:'Cảm ơn bạn đã giúp đỡ.' },
+    { id:'h2-6',  lvl:2, w:'知道', py:'zhīdào',     st:[8,12],  vi:'biết',                s:'我{w}他的名字。',       spy:'wǒ zhīdào tā de míngzi.',              svi:'Tôi biết tên anh ấy.' },
+    { id:'h2-7',  lvl:2, w:'觉得', py:'juéde',      st:[9,11],  vi:'cảm thấy',            s:'我{w}很好吃。',         spy:'wǒ juéde hěn hǎochī.',                 svi:'Tôi thấy rất ngon.' },
+    { id:'h2-8',  lvl:2, w:'时间', py:'shíjiān',    st:[7,7],   vi:'thời gian',           s:'现在没有{w}。',         spy:'xiànzài méiyǒu shíjiān.',              svi:'Bây giờ không có thời gian.' },
+    { id:'h2-9',  lvl:2, w:'身体', py:'shēntǐ',     st:[7,7],   vi:'sức khỏe / cơ thể',   s:'祝你{w}健康！',         spy:'zhù nǐ shēntǐ jiànkāng!',              svi:'Chúc bạn sức khỏe dồi dào!' },
+    { id:'h2-10', lvl:2, w:'高兴', py:'gāoxìng',    st:[10,6],  vi:'vui vẻ',              s:'认识你很{w}。',         spy:'rènshi nǐ hěn gāoxìng.',               svi:'Rất vui được quen biết bạn.' },
+    { id:'h2-11', lvl:2, w:'休息', py:'xiūxi',      st:[6,10],  vi:'nghỉ ngơi',           s:'累了就{w}一下。',       spy:'lèi le jiù xiūxi yíxià.',              svi:'Mệt rồi thì nghỉ một chút đi.' },
+    { id:'h2-12', lvl:2, w:'旅游', py:'lǚyóu',      st:[10,12], vi:'du lịch',             s:'我想去北京{w}。',       spy:'wǒ xiǎng qù Běijīng lǚyóu.',           svi:'Tôi muốn đi Bắc Kinh du lịch.' },
+    { id:'h2-13', lvl:2, w:'运动', py:'yùndòng',    st:[7,6],   vi:'tập thể dục',         s:'每天早上我{w}。',       spy:'měitiān zǎoshang wǒ yùndòng.',         svi:'Mỗi sáng tôi đều tập thể dục.' },
+    { id:'h2-14', lvl:2, w:'问题', py:'wèntí',      st:[6,15],  vi:'câu hỏi / vấn đề',    s:'你有什么{w}吗？',       spy:'nǐ yǒu shénme wèntí ma?',              svi:'Bạn có câu hỏi nào không?' },
+    { id:'h2-15', lvl:2, w:'因为', py:'yīnwèi',     st:[6,4],   vi:'bởi vì',              s:'{w}下雨，我不去了。',   spy:'yīnwèi xiàyǔ, wǒ bú qù le.',           svi:'Vì trời mưa nên tôi không đi nữa.' },
 
     // HSK 3 (10)
-    { id:'h3-1',  lvl:3, w:'努力', py:'nǔlì',       st:[7,2],   vi:'nỗ lực',             s:'我们要{w}学习。',       spy:'wǒmen yào nǔlì xuéxí.',                svi:'Chúng ta cần nỗ lực học tập.' },
-    { id:'h3-2',  lvl:3, w:'习惯', py:'xíguàn',     st:[3,11],  vi:'thói quen / quen',   s:'我已经{w}了。',         spy:'wǒ yǐjīng xíguàn le.',                 svi:'Tôi đã quen rồi.' },
-    { id:'h3-3',  lvl:3, w:'担心', py:'dānxīn',     st:[8,4],   vi:'lo lắng',            s:'别为我{w}。',           spy:'bié wèi wǒ dānxīn.',                   svi:'Đừng lo lắng cho tôi.' },
-    { id:'h3-4',  lvl:3, w:'决定', py:'juédìng',    st:[6,8],   vi:'quyết định',         s:'我{w}明天出发。',       spy:'wǒ juédìng míngtiān chūfā.',           svi:'Tôi quyết định ngày mai xuất phát.' },
-    { id:'h3-5',  lvl:3, w:'明白', py:'míngbai',    st:[8,5],   vi:'hiểu rõ',            s:'你{w}我的意思吗？',     spy:'nǐ míngbai wǒ de yìsi ma?',            svi:'Bạn hiểu ý tôi không?' },
-    { id:'h3-6',  lvl:3, w:'容易', py:'róngyì',     st:[10,8],  vi:'dễ dàng',            s:'这个汉字很{w}。',       spy:'zhège Hànzì hěn róngyì.',              svi:'Chữ Hán này rất dễ.' },
-    { id:'h3-7',  lvl:3, w:'注意', py:'zhùyì',      st:[8,13],  vi:'chú ý',              s:'过马路要{w}安全。',     spy:'guò mǎlù yào zhùyì ānquán.',           svi:'Qua đường phải chú ý an toàn.' },
-    { id:'h3-8',  lvl:3, w:'记得', py:'jìde',       st:[5,11],  vi:'nhớ',                s:'你{w}带伞吗？',         spy:'nǐ jìde dài sǎn ma?',                  svi:'Bạn nhớ mang ô không?' },
-    { id:'h3-9',  lvl:3, w:'参加', py:'cānjiā',     st:[8,5],   vi:'tham gia',           s:'我也想{w}活动。',       spy:'wǒ yě xiǎng cānjiā huódòng.',          svi:'Tôi cũng muốn tham gia hoạt động.' },
-    { id:'h3-10', lvl:3, w:'快乐', py:'kuàilè',     st:[7,5],   vi:'vui vẻ / hạnh phúc', s:'祝你生日{w}！',         spy:'zhù nǐ shēngrì kuàilè!',               svi:'Chúc bạn sinh nhật vui vẻ!' }
+    { id:'h3-1',  lvl:3, w:'努力', py:'nǔlì',       st:[7,2],   vi:'nỗ lực',              s:'我们要{w}学习。',       spy:'wǒmen yào nǔlì xuéxí.',                svi:'Chúng ta cần nỗ lực học tập.' },
+    { id:'h3-2',  lvl:3, w:'习惯', py:'xíguàn',     st:[3,11],  vi:'thói quen / quen',    s:'我已经{w}了。',         spy:'wǒ yǐjīng xíguàn le.',                 svi:'Tôi đã quen rồi.' },
+    { id:'h3-3',  lvl:3, w:'担心', py:'dānxīn',     st:[8,4],   vi:'lo lắng',             s:'别为我{w}。',           spy:'bié wèi wǒ dānxīn.',                   svi:'Đừng lo lắng cho tôi.' },
+    { id:'h3-4',  lvl:3, w:'决定', py:'juédìng',    st:[6,8],   vi:'quyết định',          s:'我{w}明天出发。',       spy:'wǒ juédìng míngtiān chūfā.',           svi:'Tôi quyết định ngày mai xuất phát.' },
+    { id:'h3-5',  lvl:3, w:'明白', py:'míngbai',    st:[8,5],   vi:'hiểu rõ',             s:'你{w}我的意思吗？',     spy:'nǐ míngbai wǒ de yìsi ma?',            svi:'Bạn hiểu ý tôi không?' },
+    { id:'h3-6',  lvl:3, w:'容易', py:'róngyì',     st:[10,8],  vi:'dễ dàng',             s:'这个汉字很{w}。',       spy:'zhège Hànzì hěn róngyì.',              svi:'Chữ Hán này rất dễ.' },
+    { id:'h3-7',  lvl:3, w:'注意', py:'zhùyì',      st:[8,13],  vi:'chú ý',               s:'过马路要{w}安全。',     spy:'guò mǎlù yào zhùyì ānquán.',           svi:'Qua đường phải chú ý an toàn.' },
+    { id:'h3-8',  lvl:3, w:'记得', py:'jìde',       st:[5,11],  vi:'nhớ',                 s:'你{w}带伞吗？',         spy:'nǐ jìde dài sǎn ma?',                  svi:'Bạn nhớ mang ô không?' },
+    { id:'h3-9',  lvl:3, w:'参加', py:'cānjiā',     st:[8,5],   vi:'tham gia',            s:'我也想{w}活动。',       spy:'wǒ yě xiǎng cānjiā huódòng.',          svi:'Tôi cũng muốn tham gia hoạt động.' },
+    { id:'h3-10', lvl:3, w:'快乐', py:'kuàilè',     st:[7,5],   vi:'vui vẻ / hạnh phúc',  s:'祝你生日{w}！',         spy:'zhù nǐ shēngrì kuàilè!',               svi:'Chúc bạn sinh nhật vui vẻ!' }
   ];
 
   const STORE_KEY = 'doudou_basic_v1';
@@ -1217,23 +1235,153 @@
   let store = { level: 2, history: {}, saved: [] };
   loadStore();
 
-  // Session state
   let session = {
     modeLabel: '',
     items: [],
     idx: 0,
-    results: [],        // { ok, score, charResults, loggedDay, loggedOk }
+    results: [],
     showPinyin: false,
     traceOn: false,
     inResult: false
   };
 
-  // Drawing state for active card
-  let charStrokes = []; // [ [ [{x,y,w},...], ... ], ... ]
-  let strokeStack = []; // order of charIdx drawn
+  let charStrokes = []; // [ [ [{x,y,w,a}, ...], ... ], ... ] (x,y,w normalized to boxSize)
+  let strokeStack = [];
   let charCanvases = [];
   let boxSize = 160;
   let toastTimer = null;
+
+  // ===== PENCIL BRUSH TEXTURE (8 pre-rotated grainy tips, zero Base64) =====
+  const PENCIL_TIPS = buildPencilTips();
+
+  function buildPencilTips() {
+    const TIP = 18;
+    const half = TIP / 2;
+    const base = document.createElement('canvas');
+    base.width = TIP;
+    base.height = TIP;
+    const bctx = base.getContext('2d');
+    let rng = 133791;
+    const rand = () => {
+      rng = (rng * 1664525 + 1013904223) >>> 0;
+      return rng / 4294967296;
+    };
+
+    // Scatter crisp graphite grain speckles (denser core, dusty rough rim)
+    for (let y = 0; y < TIP; y++) {
+      for (let x = 0; x < TIP; x++) {
+        const dx = (x + 0.5 - half) / (half - 1);
+        const dy = (y + 0.5 - half) / (half - 1);
+        const r = Math.hypot(dx, dy);
+        if (r > 1.0) continue;
+
+        const density = r < 0.48 ? 0.78 : r < 0.75 ? 0.52 : 0.24;
+        if (rand() > density) continue;
+
+        const coreAlpha = r < 0.45 ? 0.62 : r < 0.78 ? 0.42 : 0.22;
+        const a = Math.max(0.08, Math.min(0.88, coreAlpha * (0.55 + rand() * 0.7)));
+        bctx.fillStyle = `rgba(235,230,220,${a.toFixed(2)})`;
+        bctx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // Create 8 pre-rotated copies to avoid per-stamp ctx.save/rotate overhead
+    const tips = [];
+    for (let i = 0; i < 8; i++) {
+      const tc = document.createElement('canvas');
+      tc.width = TIP;
+      tc.height = TIP;
+      const tctx = tc.getContext('2d');
+      tctx.translate(half, half);
+      tctx.rotate((i * Math.PI) / 4);
+      tctx.drawImage(base, -half, -half);
+      tips.push(tc);
+    }
+    return tips;
+  }
+
+  function stampDab(ctx, x, y, w, a, seed) {
+    const tip = PENCIL_TIPS[seed & 7];
+    const r = w * 0.5;
+    // Slight deterministic micro-jitter for organic paper tooth feel
+    const jx = (((seed * 37) % 11) - 5) * 0.03 * w;
+    const jy = (((seed * 53) % 11) - 5) * 0.03 * w;
+    ctx.globalAlpha = Math.max(0.12, Math.min(0.95, a * 0.64));
+    ctx.drawImage(tip, x - r + jx, y - r + jy, w, w);
+  }
+
+  function stampLineSeg(ctx, size, p0, p1, state) {
+    const x0 = p0.x * size, y0 = p0.y * size;
+    const x1 = p1.x * size, y1 = p1.y * size;
+    const w0 = p0.w * size, w1 = p1.w * size;
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    if (dist < 0.01) return;
+
+    const avgW = (w0 + w1) * 0.5;
+    const step = Math.max(0.55, avgW * 0.22);
+    let d = state.carry;
+    while (d <= dist) {
+      const t = dist > 0 ? d / dist : 0;
+      const x = x0 + (x1 - x0) * t;
+      const y = y0 + (y1 - y0) * t;
+      const w = w0 + (w1 - w0) * t;
+      const a = p0.a + (p1.a - p0.a) * t;
+      stampDab(ctx, x, y, w, a, state.seed++);
+      d += step;
+    }
+    state.carry = d - dist;
+  }
+
+  function stampQuadSeg(ctx, size, p0, ctrl, p1, state) {
+    const len = (Math.hypot(ctrl.x - p0.x, ctrl.y - p0.y) + Math.hypot(p1.x - ctrl.x, p1.y - ctrl.y)) * size;
+    const sub = Math.max(2, Math.min(20, Math.ceil(len / 2.2)));
+    let prev = p0;
+    for (let s = 1; s <= sub; s++) {
+      const t = s / sub;
+      const mt = 1 - t;
+      const cur = {
+        x: mt * mt * p0.x + 2 * mt * t * ctrl.x + t * t * p1.x,
+        y: mt * mt * p0.y + 2 * mt * t * ctrl.y + t * t * p1.y,
+        w: mt * mt * p0.w + 2 * mt * t * ctrl.w + t * t * p1.w,
+        a: mt * mt * p0.a + 2 * mt * t * ctrl.a + t * t * p1.a
+      };
+      stampLineSeg(ctx, size, prev, cur, state);
+      prev = cur;
+    }
+  }
+
+  function midPt(a, b) {
+    return {
+      x: (a.x + b.x) * 0.5,
+      y: (a.y + b.y) * 0.5,
+      w: (a.w + b.w) * 0.5,
+      a: (a.a + b.a) * 0.5
+    };
+  }
+
+  function stampFullStroke(ctx, size, pts, seedBase) {
+    if (!pts || pts.length === 0) return;
+    ctx.save();
+    const state = { carry: 0, seed: seedBase || 1 };
+    if (pts.length === 1) {
+      const p = pts[0];
+      stampDab(ctx, p.x * size, p.y * size, p.w * size, p.a * 1.15, state.seed++);
+      stampDab(ctx, p.x * size, p.y * size, p.w * size * 0.9, p.a, state.seed++);
+    } else if (pts.length === 2) {
+      stampDab(ctx, pts[0].x * size, pts[0].y * size, pts[0].w * size, pts[0].a, state.seed++);
+      stampLineSeg(ctx, size, pts[0], pts[1], state);
+    } else {
+      stampDab(ctx, pts[0].x * size, pts[0].y * size, pts[0].w * size, pts[0].a, state.seed++);
+      let lastMid = pts[0];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const m = midPt(pts[i], pts[i + 1]);
+        stampQuadSeg(ctx, size, lastMid, pts[i], m, state);
+        lastMid = m;
+      }
+      stampLineSeg(ctx, size, lastMid, pts[pts.length - 1], state);
+    }
+    ctx.restore();
+  }
 
   const $ = id => document.getElementById(id);
 
@@ -1260,6 +1408,13 @@
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
+  }
+
+  function clearSelection() {
+    try {
+      const sel = window.getSelection && window.getSelection();
+      if (sel && sel.rangeCount) sel.removeAllRanges();
+    } catch (_) {}
   }
 
   function toast(msg) {
@@ -1362,7 +1517,6 @@
 
   function loadCurrentCard(keepTrace) {
     const item = session.items[session.idx];
-    const total = session.items.length;
     session.inResult = false;
     session.traceOn = Boolean(keepTrace);
 
@@ -1370,7 +1524,6 @@
     updateBookmarkBtn();
     renderProgress();
 
-    // Sentence (masked while writing unless tracing)
     renderSentence(false);
     $('sentVi').textContent = item.svi;
     $('wordHint').innerHTML = `Từ cần viết: <strong>${item.vi}</strong> (${item.w.length} chữ)`;
@@ -1378,7 +1531,6 @@
     $('sentPinyin').textContent = `${item.spy}  ·  (${item.py})`;
     $('sentPinyin').classList.toggle('show', session.showPinyin);
 
-    // Stage toggle
     $('writeStage').classList.remove('hidden');
     $('writeActions').classList.remove('hidden');
     $('resultStage').classList.add('hidden');
@@ -1469,120 +1621,239 @@
       canvas.height = Math.round(boxSize * dpr);
       canvas.style.width = boxSize + 'px';
       canvas.style.height = boxSize + 'px';
+
+      const live = document.createElement('canvas');
+      live.className = 'live-canvas';
+      live.width = Math.round(boxSize * dpr);
+      live.height = Math.round(boxSize * dpr);
+      live.style.width = boxSize + 'px';
+      live.style.height = boxSize + 'px';
+
       wrap.appendChild(canvas);
+      wrap.appendChild(live);
 
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
-      attachDrawHandlers(canvas, ctx, ci);
+      const lctx = live.getContext('2d');
+      lctx.scale(dpr, dpr);
 
-      charCanvases.push({ canvas, ctx, size: boxSize });
+      attachDrawHandlers(canvas, ctx, lctx, ci);
+
+      charCanvases.push({ canvas, ctx, lctx, size: boxSize });
       row.appendChild(wrap);
     });
   }
 
-  function attachDrawHandlers(canvas, ctx, ci) {
+  // Block native iOS long-press callout/selection inside drawing frame
+  const boxesRowEl = $('boxesRow');
+  ['touchstart', 'touchmove', 'contextmenu', 'selectstart', 'dragstart'].forEach(ev => {
+    boxesRowEl.addEventListener(ev, e => {
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+  });
+  ['contextmenu', 'selectstart'].forEach(ev => {
+    $('canvasCard').addEventListener(ev, e => {
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+  });
+
+  function attachDrawHandlers(canvas, ctx, lctx, ci) {
     let drawing = false;
     let activeId = null;
-    let curStroke = null;
-    let lastPt = null;
-    let lastTime = 0;
+    let pts = null;
+    let lastRaw = null;
+    let lastFilt = null;
+    let smoothV = 0;
+    let lastMid = null;
+    let committedIdx = 1;
+    let drawState = { carry: 0, seed: 1 };
+    let rafId = null;
+    let strokeSeed = 1;
+    let rectCache = null;
 
-    function getPos(e) {
-      const r = canvas.getBoundingClientRect();
+    // Proportional pencil diameter (dense core ~55% of sprite width)
+    const baseWNorm = 0.036;
+
+    function normPoint(clientX, clientY) {
+      const r = rectCache || canvas.getBoundingClientRect();
       return {
-        x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
-        y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+        px: Math.max(0, Math.min(r.width, clientX - r.left)),
+        py: Math.max(0, Math.min(r.height, clientY - r.top)),
+        size: r.width || boxSize
       };
+    }
+
+    function pushSample(clientX, clientY, t, pressure, isPen) {
+      const { px, py, size } = normPoint(clientX, clientY);
+      if (!lastRaw) {
+        lastRaw = { px, py, t };
+        const w0 = baseWNorm * (isPen && pressure > 0 ? Math.max(0.58, Math.min(1.35, 0.55 + pressure * 0.85)) : 0.94);
+        const a0 = isPen && pressure > 0 ? Math.max(0.52, Math.min(0.98, 0.56 + pressure * 0.48)) : 0.86;
+        const p0 = { x: px / size, y: py / size, w: w0, a: a0 };
+        lastFilt = { px, py, w: w0, a: a0 };
+        pts = [p0];
+        lastMid = p0;
+        committedIdx = 1;
+        drawState = { carry: 0, seed: strokeSeed };
+        return true;
+      }
+
+      const dist = Math.hypot(px - lastRaw.px, py - lastRaw.py);
+      if (dist < 0.9) return false;
+      const dt = Math.max(4, t - lastRaw.t);
+      const v = dist / dt;
+      smoothV = smoothV * 0.65 + v * 0.35;
+
+      // Speed-adaptive light filter: slow = steady, fast = glued to finger
+      const posAlpha = Math.max(0.46, Math.min(0.88, 0.48 + smoothV * 0.24));
+      const fx = lastFilt.px + (px - lastFilt.px) * posAlpha;
+      const fy = lastFilt.py + (py - lastFilt.py) * posAlpha;
+
+      let tw, ta;
+      if (isPen && pressure > 0) {
+        tw = baseWNorm * Math.max(0.55, Math.min(1.42, 0.52 + pressure * 0.9));
+        ta = Math.max(0.48, Math.min(1.0, 0.52 + pressure * 0.55));
+      } else {
+        tw = baseWNorm * Math.max(0.66, Math.min(1.12, 1.06 - smoothV * 0.22));
+        ta = Math.max(0.7, Math.min(1.0, 0.96 - smoothV * 0.14));
+      }
+
+      const fw = lastFilt.w * 0.64 + tw * 0.36;
+      const fa = lastFilt.a * 0.66 + ta * 0.34;
+      lastRaw = { px, py, t };
+      lastFilt = { px: fx, py: fy, w: fw, a: fa };
+      pts.push({ x: fx / size, y: fy / size, w: fw, a: fa });
+      return true;
+    }
+
+    function flushFrame() {
+      rafId = null;
+      if (!drawing || !pts || pts.length === 0) return;
+
+      // Commit finalized midpoint Bézier spans onto main canvas (O(1) incremental)
+      if (pts.length >= 3 && committedIdx < pts.length - 1) {
+        ctx.save();
+        for (let i = committedIdx; i < pts.length - 1; i++) {
+          const m = midPt(pts[i], pts[i + 1]);
+          stampQuadSeg(ctx, boxSize, lastMid, pts[i], m, drawState);
+          lastMid = m;
+        }
+        ctx.restore();
+        committedIdx = pts.length - 1;
+      }
+
+      // Draw ultra-low-latency head on live overlay canvas
+      lctx.clearRect(0, 0, boxSize, boxSize);
+      lctx.save();
+      const headState = { carry: drawState.carry, seed: drawState.seed };
+      if (pts.length === 1) {
+        stampDab(lctx, pts[0].x * boxSize, pts[0].y * boxSize, pts[0].w * boxSize, pts[0].a, headState.seed);
+      } else {
+        const last = pts[pts.length - 1];
+        stampLineSeg(lctx, boxSize, lastMid, last, headState);
+      }
+      lctx.restore();
+    }
+
+    function scheduleFrame() {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(flushFrame);
+      }
     }
 
     function start(e) {
       if (e.button && e.button !== 0) return;
-      e.preventDefault();
+      if (drawing && activeId !== e.pointerId) return;
+      if (e.cancelable) e.preventDefault();
+      clearSelection();
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      rectCache = canvas.getBoundingClientRect();
       drawing = true;
       activeId = e.pointerId;
-      const p = getPos(e);
-      const w = 5.4;
-      curStroke = [{ x: p.x, y: p.y, w }];
-      lastPt = p;
-      lastTime = performance.now();
-      drawSegment(ctx, boxSize, p, p, w);
+      lastRaw = null;
+      lastFilt = null;
+      smoothV = 0;
+      strokeSeed = (charStrokes[ci].length + 1) * 97 + ci * 31;
+
+      const isPen = e.pointerType === 'pen';
+      pushSample(e.clientX, e.clientY, e.timeStamp || performance.now(), e.pressure || 0, isPen);
+
+      // Instant initial tap dab on live canvas for zero perceived latency
+      lctx.clearRect(0, 0, boxSize, boxSize);
+      lctx.save();
+      stampDab(lctx, pts[0].x * boxSize, pts[0].y * boxSize, pts[0].w * boxSize, pts[0].a, strokeSeed);
+      lctx.restore();
     }
 
     function move(e) {
       if (!drawing || e.pointerId !== activeId) return;
-      e.preventDefault();
-      const p = getPos(e);
-      const now = performance.now();
-      const dt = Math.max(8, now - lastTime);
-      const dist = Math.hypot(p.x - lastPt.x, p.y - lastPt.y) * boxSize;
-      const speed = dist / dt;
-      // Subtle pencil/calligraphy speed taper
-      const targetW = Math.max(3.1, Math.min(6.4, 6.2 - speed * 1.4));
-      const prevW = curStroke[curStroke.length - 1].w;
-      const w = prevW * 0.6 + targetW * 0.4;
-      curStroke.push({ x: p.x, y: p.y, w });
-      drawSegment(ctx, boxSize, lastPt, p, w);
-      lastPt = p;
-      lastTime = now;
+      if (e.cancelable) e.preventDefault();
+      const isPen = e.pointerType === 'pen';
+      const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null;
+      let changed = false;
+      if (events && events.length > 0) {
+        for (let i = 0; i < events.length; i++) {
+          const ev = events[i];
+          if (pushSample(ev.clientX, ev.clientY, ev.timeStamp || performance.now(), ev.pressure || 0, isPen)) {
+            changed = true;
+          }
+        }
+      } else {
+        changed = pushSample(e.clientX, e.clientY, e.timeStamp || performance.now(), e.pressure || 0, isPen);
+      }
+      if (changed) scheduleFrame();
     }
 
     function end(e) {
       if (!drawing || (activeId !== null && e.pointerId !== activeId)) return;
-      drawing = false;
-      activeId = null;
-      if (curStroke && curStroke.length > 0) {
-        charStrokes[ci].push(curStroke);
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+
+      if (pts && pts.length > 0) {
+        ctx.save();
+        if (pts.length === 1) {
+          const p = pts[0];
+          stampDab(ctx, p.x * boxSize, p.y * boxSize, p.w * boxSize, p.a * 1.15, drawState.seed++);
+          stampDab(ctx, p.x * boxSize, p.y * boxSize, p.w * boxSize * 0.9, p.a, drawState.seed++);
+        } else {
+          if (committedIdx < pts.length - 1) {
+            for (let i = committedIdx; i < pts.length - 1; i++) {
+              const m = midPt(pts[i], pts[i + 1]);
+              stampQuadSeg(ctx, boxSize, lastMid, pts[i], m, drawState);
+              lastMid = m;
+            }
+          }
+          stampLineSeg(ctx, boxSize, lastMid, pts[pts.length - 1], drawState);
+        }
+        ctx.restore();
+
+        charStrokes[ci].push(pts);
         strokeStack.push(ci);
         updateCheckBtn();
       }
-      curStroke = null;
-      lastPt = null;
+
+      lctx.clearRect(0, 0, boxSize, boxSize);
+      drawing = false;
+      activeId = null;
+      pts = null;
+      lastRaw = null;
+      lastFilt = null;
+      rectCache = null;
     }
 
     canvas.addEventListener('pointerdown', start, { passive: false });
     canvas.addEventListener('pointermove', move, { passive: false });
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
-    canvas.addEventListener('pointerleave', e => {
-      if (drawing && !canvas.hasPointerCapture) end(e);
-    });
   }
 
-  function drawSegment(ctx, size, p1, p2, w, color) {
-    const x1 = p1.x * size, y1 = p1.y * size;
-    const x2 = p2.x * size, y2 = p2.y * size;
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = color || '#ebe6dc';
-    ctx.lineWidth = w;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    // Faint pencil grain layer
-    if (!color) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.lineWidth = Math.max(1, w * 0.45);
-      ctx.beginPath();
-      ctx.moveTo(x1 + 0.6, y1 - 0.5);
-      ctx.lineTo(x2 + 0.6, y2 - 0.5);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function redrawBox(ctx, size, strokes, color, scaleWidth) {
+  function redrawBox(ctx, size, strokes, ci) {
     ctx.clearRect(0, 0, size, size);
-    for (const s of strokes) {
-      if (s.length === 1) {
-        drawSegment(ctx, size, s[0], s[0], (s[0].w || 5) * (scaleWidth || 1), color);
-      } else {
-        for (let i = 1; i < s.length; i++) {
-          drawSegment(ctx, size, s[i - 1], s[i], (s[i].w || 5) * (scaleWidth || 1), color);
-        }
-      }
+    for (let s = 0; s < strokes.length; s++) {
+      stampFullStroke(ctx, size, strokes[s], (s + 1) * 97 + (ci || 0) * 31);
     }
   }
 
@@ -1610,7 +1881,6 @@
       c.fillStyle = '#fff';
       c.fillText(ch, S / 2, S / 2 + 2);
     });
-    // Generous tolerance zone around character strokes (no ctx.filter for iOS safety)
     tdCtx.strokeStyle = '#fff';
     tdCtx.lineWidth = 17;
     tdCtx.lineJoin = 'round';
@@ -1628,14 +1898,12 @@
       }
     }
 
-    // Fallback if device somehow lacks CJK glyphs
     const strokeRatio = Math.min(userCount, targetCount) / Math.max(userCount, targetCount);
     if (tInk < 30) {
       const fb = Math.round(strokeRatio * 100);
       return { score: fb, ok: fb >= PASS_SCORE, userCount, targetCount };
     }
 
-    // Compute user centroid for mild off-center forgiveness (no wild scaling)
     let uSumX = 0, uSumY = 0, uPts = 0;
     for (const s of strokes) {
       for (const p of s) { uSumX += p.x * S; uSumY += p.y * S; uPts++; }
@@ -1698,7 +1966,6 @@
     else dayRec.bad++;
     store.history[today] = dayRec;
 
-    // Auto-save wrong word for easy review
     const item = session.items[idx];
     if (!ok && !store.saved.includes(item.id)) {
       store.saved.push(item.id);
@@ -1736,7 +2003,6 @@
 
     updateResultHeader(item, allOk, avgScore);
 
-    // Miniature previews
     const count = chars.length;
     const appW = $('app').clientWidth || window.innerWidth;
     const avail = Math.min(appW, 480) - 56;
@@ -1761,7 +2027,7 @@
       c.style.height = pSize + 'px';
       const cx = c.getContext('2d');
       cx.scale(dpr, dpr);
-      redrawBox(cx, pSize, charStrokes[i], '#ebe6dc', pSize / boxSize);
+      redrawBox(cx, pSize, charStrokes[i], i);
       box.appendChild(c);
       userRow.appendChild(box);
     });
@@ -1797,7 +2063,7 @@
   function updateResultHeader(item, ok, score) {
     $('resMark').className = ok ? 'mark-ok' : 'mark-bad';
     $('resMeaning').textContent = item.vi;
-    $('resScore').textContent = `Độ khớp: ${score}% · Chạm chữ mẫu để nghe`;
+    $('resScore').textContent = `Khớp ${score}% · Chạm chữ để nghe`;
     $('btnOverride').textContent = ok ? '✕ Đánh dấu sai' : '○ Đánh dấu đúng';
   }
 
@@ -1853,7 +2119,7 @@
 
     $('calMonthTitle').textContent = `Tháng ${m + 1}, ${y}`;
     const first = new Date(y, m, 1);
-    const offset = (first.getDay() + 6) % 7; // Mon=0
+    const offset = (first.getDay() + 6) % 7;
     const daysInMonth = new Date(y, m + 1, 0).getDate();
 
     const grid = $('calGrid');
@@ -1888,7 +2154,6 @@
     const acc = totalQ ? Math.round((totalOk / totalQ) * 100) : 0;
     $('statLine').textContent = `Ngày học: ${studyDays} · Số câu: ${totalQ} · Chính xác: ${acc}%`;
 
-    // Streak
     let streak = 0;
     for (let back = 0; back < 60; back++) {
       const dt = new Date(now);
@@ -1899,7 +2164,6 @@
     }
     $('calStreak').textContent = streak > 0 ? `Chuỗi: ${streak} ngày` : '';
 
-    // 14-day stacked bar chart
     const days14 = [];
     let maxVal = 10;
     for (let back = 13; back >= 0; back--) {
@@ -1946,11 +2210,9 @@
       axis.appendChild(sp);
     });
 
-    // Saved / Review list
     const savedWords = store.saved.map(id => WORDS.find(w => w.id === id)).filter(Boolean);
     $('savedCount').textContent = savedWords.length;
-    const btnSP = $('btnSavedPractice');
-    btnSP.classList.toggle('hidden', savedWords.length === 0);
+    $('btnSavedPractice').classList.toggle('hidden', savedWords.length === 0);
 
     const sList = $('savedList');
     sList.innerHTML = '';
@@ -1993,8 +2255,7 @@
 
   $('btnStart').addEventListener('click', () => {
     const pool = WORDS.filter(w => w.lvl === store.level);
-    const list = shuffle(pool).slice(0, 10);
-    startSession(list, `Luyện viết (HSK ${store.level})`);
+    startSession(shuffle(pool).slice(0, 10), `Luyện viết (HSK ${store.level})`);
   });
 
   $('btnReviewSaved').addEventListener('click', () => {
@@ -2045,7 +2306,10 @@
   $('btnClear').addEventListener('click', () => {
     charStrokes = charStrokes.map(() => []);
     strokeStack = [];
-    charCanvases.forEach(c => c.ctx.clearRect(0, 0, c.size, c.size));
+    charCanvases.forEach(c => {
+      c.ctx.clearRect(0, 0, c.size, c.size);
+      c.lctx.clearRect(0, 0, c.size, c.size);
+    });
     updateCheckBtn();
   });
 
@@ -2054,7 +2318,8 @@
     if (ci === undefined) return;
     charStrokes[ci].pop();
     const obj = charCanvases[ci];
-    redrawBox(obj.ctx, obj.size, charStrokes[ci], '#ebe6dc', 1);
+    obj.lctx.clearRect(0, 0, obj.size, obj.size);
+    redrawBox(obj.ctx, obj.size, charStrokes[ci], ci);
     updateCheckBtn();
   });
 
@@ -2078,13 +2343,9 @@
     cur.loggedOk = nextOk;
     updateResultHeader(session.items[session.idx], nextOk, cur.score);
     renderProgress();
-    // Sync border highlight on answer boxes
     document.querySelectorAll('#ansPreviewRow .ans-box').forEach((el, i) => {
-      el.classList.toggle('wrong', !nextOk && !(cur.charResults[i] && cur.charResults[i].ok && false));
+      el.classList.toggle('wrong', !nextOk && !(cur.charResults[i] && cur.charResults[i].ok));
     });
-    if (nextOk) {
-      document.querySelectorAll('#ansPreviewRow .ans-box').forEach(el => el.classList.remove('wrong'));
-    }
   });
 
   $('btnPracticeAgain').addEventListener('click', () => loadCurrentCard(true));
@@ -2101,7 +2362,6 @@
 
   $('btnSumHome').addEventListener('click', () => setView('home'));
 
-  // Init
   renderHome();
 })();
 </script>
